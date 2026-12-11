@@ -16,7 +16,8 @@ proue vers le bas de la carte (+Z), pour les amarrer le long des pontons nord-su
 import math
 import os
 
-from port_mesh import Mesh, c5, hline, new_texture, rect_fill, rng_for, speckle, vline
+from painted import paint
+from port_mesh import Mesh, c5, hline, new_texture, rect_fill, remove_stale_textures, rng_for, speckle, vline
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "assets", "mapobjects", "port")
@@ -561,12 +562,26 @@ OBJECTS = {
 ROTATED = ("rowboat", "fishing_boat", "sailboat")
 
 
+# Matériaux sans contour une fois repeints : les coques et les bouées sont arrondies.
+SMOOTH = ("hull", "hull_inner", "buoy_red", "buoy_white", "buoy_green")
+
+
+def write_painted(mesh, textures, name):
+    """Écrit l'objet repeint pour un rendu net, accordé à la ville (voir painted.py) ; les
+    anciennes textures, une par matériau, sont retirées du dossier."""
+    folder = os.path.join(OUT, name)
+    remove_stale_textures(folder, {"atlas.png"})
+    painted, atlas = paint(mesh, textures, SMOOTH)
+    painted.write(folder, name, {"atlas": atlas}, HEADER)
+
+
 def main():
     for name, build in OBJECTS.items():
         mesh, textures = build()
-        mesh.write(os.path.join(OUT, name), name, textures, HEADER)
+        write_painted(mesh, textures, name)
         if name in ROTATED:
-            mesh.rotated_y(1).write(os.path.join(OUT, name + "_v"), name + "_v", textures, HEADER)
+            # Repeint après le quart de tour : l'image d'une face dépend de son orientation.
+            write_painted(mesh.rotated_y(1), textures, name + "_v")
     print(len(OBJECTS) + len(ROTATED), "objets écrits dans", OUT)
 
 

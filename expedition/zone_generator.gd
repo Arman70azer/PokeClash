@@ -47,6 +47,8 @@ const SAFE_RADIUS := 3
 
 var _rng := RandomNumberGenerator.new()
 var _seed := 0
+## Taille de la zone en cours (SIZE au hasard ; celle de la carte, dessinée à la main).
+var _size := SIZE
 ## Cases occupées par un décor déjà posé.
 var _prop_cells := {}
 ## Chemin de sortie, sous l'entrée (ni décor ni herbe).
@@ -57,21 +59,16 @@ var _rooms := {}
 var _halls: Array[Rect2i] = []
 
 
+## Plan de la zone : une carte dessinée à la main (PrefabMaps) si la zone en a, sinon un
+## labyrinthe tiré au hasard.
 func generate(biome: ExpeditionBiome, seed: int, origin := Vector2i.ZERO) -> ZoneLayout:
-	_seed = seed
-	_rng.seed = seed
-	_prop_cells = {}
-	_exit_lane = {}
-	_rooms = {}
-	_halls = []
-	var layout := ZoneLayout.new()
-	layout.origin = origin
-	layout.size = SIZE
-	layout.sheet = biome.sheet
-	layout.encounter_mesh = biome.encounter_mesh
-	layout.step_effect = biome.step_effect
-	layout.cliffs = biome.cliffs
-	layout.cliff_clearance = biome.cliff_clearance
+	if not PrefabMaps.for_biome(biome.id).is_empty():
+		return generate_prefab(biome, seed, origin)
+	return generate_random(biome, seed, origin)
+
+
+func generate_random(biome: ExpeditionBiome, seed: int, origin := Vector2i.ZERO) -> ZoneLayout:
+	var layout := _start(biome, seed, origin, SIZE)
 	# Entrée : en bas au milieu, deux cases de large alignées sur la grille du labyrinthe.
 	layout.entry = Vector2i(MARGIN + GRID.x / 2 * CELL, SIZE.y - MARGIN)
 	layout.exit_cells = [layout.entry, layout.entry + Vector2i.RIGHT]
@@ -94,14 +91,188 @@ func generate(biome: ExpeditionBiome, seed: int, origin := Vector2i.ZERO) -> Zon
 	return layout
 
 
+## Remet l'état à zéro et prépare un plan vide de `size` cases, aux réglages d'affichage
+## du biome.
+func _start(biome: ExpeditionBiome, seed: int, origin: Vector2i, size: Vector2i) -> ZoneLayout:
+	_seed = seed
+	_rng.seed = seed
+	_size = size
+	_prop_cells = {}
+	_exit_lane = {}
+	_rooms = {}
+	_halls = []
+	var layout := ZoneLayout.new()
+	layout.origin = origin
+	layout.size = size
+	layout.sheet = biome.sheet
+	layout.encounter_mesh = biome.encounter_mesh
+	layout.step_effect = biome.step_effect
+	layout.biome = biome
+	if biome.liquid != ExpeditionBiome.NONE and not biome.lava:
+		layout.water = &"sea" if biome.walls_liquid else &"pond"
+		layout.water_tile = biome.liquid
+		layout.water_pattern = biome.liquid_pattern
+		layout.shallow_tile = biome.shallow
+		layout.shallow_pattern = biome.shallow_pattern
+	layout.cliffs = biome.cliffs
+	layout.cliff_clearance = biome.cliff_clearance
+	return layout
+
+
 ## Remplit de décors les cases fermées d'un plan dessiné à la main (passage vers les
 ## expéditions) ; `reserved` : cases déjà occupées.
 func fill_walls(biome: ExpeditionBiome, layout: ZoneLayout, reserved: Dictionary, seed := 1) -> void:
 	_seed = seed
 	_rng.seed = seed
+	_size = layout.size
 	_prop_cells = reserved.duplicate()
 	_exit_lane = {}
 	_walls(biome, layout, {})
+
+
+# --- Carte dessinée à la main (PrefabMaps) ------------------------------------------------
+
+## Zone d'après une carte de PrefabMaps tirée avec la graine, retournée en miroir une fois
+## sur deux : chaque caractère devient CELL × CELL tuiles, entourées du bord fermé. Les
+## murs, le sol, les détails et les chemins vers les dresseurs se font comme au hasard.
+func generate_prefab(biome: ExpeditionBiome, seed: int, origin := Vector2i.ZERO) -> ZoneLayout:
+	var maps := PrefabMaps.for_biome(biome.id)
+	var pick := RandomNumberGenerator.new()
+	pick.seed = seed
+	var rows := prefab_rows(maps[pick.randi_range(0, maps.size() - 1)], pick.randi_range(0, 1) == 1)
+	return build_prefab(biome, rows, seed, origin)
+
+
+## Zone d'après les rangées d'une carte (voir PrefabMaps).
+func build_prefab(biome: ExpeditionBiome, rows: PackedStringArray, seed: int, origin := Vector2i.ZERO) -> ZoneLayout:
+	var cells := Vector2i(rows[0].length(), rows.size())
+	var layout := _start(biome, seed, origin, cells * CELL + Vector2i(2 * MARGIN, 2 * MARGIN))
+	var paths := {}
+	var obstacles: Array[Vector2i] = []
+	var trainer_spots: Array[Vector2i] = []
+	for y in cells.y:
+		for x in cells.x:
+			var c := rows[y][x]
+			var top := Vector2i(MARGIN + x * CELL, MARGIN + y * CELL)
+			match c:
+				"o", "+":
+					obstacles.append(top)
+				"T":
+					trainer_spots.append(top)
+				"E":
+					layout.entry = top + Vector2i(0, CELL - 1)
+			if c == "#":
+				continue
+			for dy in CELL:
+				for dx in CELL:
+					var tile := top + Vector2i(dx, dy)
+					if c == "~":
+						if biome.liquid != ExpeditionBiome.NONE:
+							layout.liquid[tile] = true
+						continue
+					layout.walkable[tile] = true
+					if c == "=":
+						paths[tile] = true
+					else:
+						layout.rooms[tile] = true
+					if c == "\"":
+						layout.encounter[tile] = true
+	layout.exit_cells = [layout.entry, layout.entry + Vector2i.RIGHT]
+	for y in range(layout.entry.y + 1, _size.y):
+		for cell in layout.exit_cells:
+			_exit_lane[Vector2i(cell.x, y)] = true
+	# Décors isolés d'abord : les bords grignotés ne doivent ni passer dessous ni ouvrir
+	# une case que seul un décor relierait au reste.
+	var trainer_tiles := {}
+	for top in trainer_spots:
+		for dy in CELL:
+			for dx in CELL:
+				trainer_tiles[top + Vector2i(dx, dy)] = true
+	for top in obstacles:
+		_obstacle(biome, layout, top, trainer_tiles)
+	if _has_small_walls(biome):
+		var keep_closed := layout.liquid.duplicate()
+		keep_closed.merge(_prop_cells)
+		for tile in _roughen(layout.walkable, keep_closed):
+			layout.rooms[tile] = true
+	if biome.walls_liquid:
+		for y in _size.y:
+			for x in _size.x:
+				var cell := Vector2i(x, y)
+				if not layout.walkable.has(cell) and not _exit_lane.has(cell) and not _prop_cells.has(cell):
+					layout.liquid[cell] = true
+	_face_trainers(layout, trainer_spots)
+	paths.merge(_paths(biome, layout))
+	_walls(biome, layout, layout.liquid)
+	_ground(biome, layout, layout.liquid, paths)
+	return layout
+
+
+## Rangées d'une carte de PrefabMaps, retournées de gauche à droite si `mirror`.
+static func prefab_rows(map: Dictionary, mirror: bool) -> PackedStringArray:
+	var rows := PackedStringArray()
+	for row: String in map["rows"]:
+		rows.append(row.reverse() if mirror else row)
+	return rows
+
+
+## Décor isolé dans une case `o` ou `+` de la carte (coin haut-gauche `top`) : un décor
+## « isolé » du biome, à une place tirée au hasard dans la case. Un décor plus grand que
+## la case (une tombe double) déborde vers la droite et le bas, si la place est libre et
+## que tout reste atteignable ; sinon la case reste libre. Un biome sans décor isolé
+## ferme la case. `reserved` : cases à laisser libres (dresseurs).
+func _obstacle(biome: ExpeditionBiome, layout: ZoneLayout, top: Vector2i, reserved: Dictionary) -> void:
+	var props := biome.props_for(false)
+	if props.is_empty():
+		for dy in CELL:
+			for dx in CELL:
+				var c := top + Vector2i(dx, dy)
+				layout.walkable.erase(c)
+				layout.encounter.erase(c)
+				if biome.walls_liquid:
+					layout.liquid[c] = true
+		return
+	var prop := _pick(props)
+	var shift := Vector2i(_rng.randi_range(0, maxi(0, CELL - prop.footprint.x)),
+		_rng.randi_range(0, maxi(0, CELL - prop.footprint.y)))
+	var area := {}
+	for c in _footprint(top + shift, prop):
+		if not layout.walkable.has(c) or reserved.has(c) or _prop_cells.has(c) or layout.exit_cells.has(c):
+			return
+		area[c] = true
+	if not _keeps_connected(layout, area, {}):
+		return
+	layout.props.append({"cell": top + shift, "prop": prop})
+	for c in area:
+		layout.walkable.erase(c)
+		layout.encounter.erase(c)
+		layout.scattered[c] = true
+		_prop_cells[c] = true
+
+
+## Dresseurs des cases `T` (coins haut-gauche) : dans chaque case, la place et la direction
+## d'où le dresseur voit le plus loin.
+func _face_trainers(layout: ZoneLayout, spots: Array[Vector2i]) -> void:
+	var taken := {}
+	for top in spots:
+		var best_cell := top
+		var best_facing := Vector2i.DOWN
+		var best_run := -1
+		for dy in CELL:
+			for dx in CELL:
+				var cell := top + Vector2i(dx, dy)
+				if not layout.walkable.has(cell):
+					continue
+				for dir in DIRS:
+					var run := 0
+					while run < 8 and layout.walkable.has(cell + dir * (run + 1)) and not taken.has(cell + dir * (run + 1)):
+						run += 1
+					if run > best_run:
+						best_run = run
+						best_cell = cell
+						best_facing = dir
+		taken[best_cell] = true
+		layout.trainers.append({"cell": best_cell, "facing": best_facing})
 
 
 # --- Forme de la zone : labyrinthe organique ----------------------------------------------
@@ -313,13 +484,14 @@ func _has_small_walls(biome: ExpeditionBiome) -> bool:
 
 
 ## Bords irréguliers : des cases du fourré qui touchent un passage s'ouvrent (bruit), pour
-## que les couloirs n'aient pas l'air tirés à la règle.
-func _roughen(tiles: Dictionary) -> void:
+## que les couloirs n'aient pas l'air tirés à la règle. Les cases de `skip` (liquide)
+## restent fermées. Renvoie les cases ouvertes.
+func _roughen(tiles: Dictionary, skip := {}) -> Array[Vector2i]:
 	var added: Array[Vector2i] = []
-	for y in range(MARGIN, SIZE.y - MARGIN):
-		for x in range(MARGIN, SIZE.x - MARGIN):
+	for y in range(MARGIN, _size.y - MARGIN):
+		for x in range(MARGIN, _size.x - MARGIN):
 			var cell := Vector2i(x, y)
-			if tiles.has(cell) or _noise(cell, 2.5, 53) < 0.62:
+			if tiles.has(cell) or skip.has(cell) or _noise(cell, 2.5, 53) < 0.62:
 				continue
 			for dir in DIRS:
 				if tiles.has(cell + dir):
@@ -327,6 +499,7 @@ func _roughen(tiles: Dictionary) -> void:
 					break
 	for cell in added:
 		tiles[cell] = true
+	return added
 
 
 ## Mares au milieu des passages et étendues liquides sur les bords. Renvoie les cases
@@ -337,16 +510,16 @@ func _liquid(biome: ExpeditionBiome, layout: ZoneLayout) -> Dictionary:
 		return liquid
 	# Une mer autour des passages : tout ce qui n'est pas praticable.
 	if biome.walls_liquid:
-		for y in SIZE.y:
-			for x in SIZE.x:
+		for y in _size.y:
+			for x in _size.x:
 				var cell := Vector2i(x, y)
 				if not layout.walkable.has(cell) and not _exit_lane.has(cell):
 					liquid[cell] = true
 		return liquid
 	# Bords : les cases fermées proches des passages deviennent liquides par plaques.
 	if biome.liquid_border > 0.0:
-		for y in SIZE.y:
-			for x in SIZE.x:
+		for y in _size.y:
+			for x in _size.x:
 				var cell := Vector2i(x, y)
 				if layout.walkable.has(cell) or _exit_lane.has(cell) or _distance_to_open(layout, cell, 3) > 3:
 					continue
@@ -634,8 +807,8 @@ func _walls(biome: ExpeditionBiome, layout: ZoneLayout, liquid: Dictionary) -> v
 
 
 func _ground(biome: ExpeditionBiome, layout: ZoneLayout, liquid: Dictionary, paths: Dictionary) -> void:
-	for y in SIZE.y:
-		for x in SIZE.x:
+	for y in _size.y:
+		for x in _size.x:
 			var cell := Vector2i(x, y)
 			var tile := _tile(biome.ground, biome.ground_pattern, cell)
 			if not biome.ground_variants.is_empty() and _rng.randf() < biome.variant_density:
@@ -643,6 +816,7 @@ func _ground(biome: ExpeditionBiome, layout: ZoneLayout, liquid: Dictionary, pat
 			var lane := _exit_lane.has(cell)
 			if biome.corridor != ExpeditionBiome.NONE and (lane or layout.walkable.has(cell)) and not layout.rooms.has(cell):
 				tile = _tile(biome.corridor, biome.corridor_pattern, cell)
+				layout.docks[cell] = true
 			if liquid.has(cell):
 				tile = _tile(biome.liquid, biome.liquid_pattern, cell)
 				if biome.shallow != ExpeditionBiome.NONE and _near_land(layout, cell):
@@ -654,6 +828,25 @@ func _ground(biome: ExpeditionBiome, layout: ZoneLayout, liquid: Dictionary, pat
 			elif layout.walkable.has(cell) and not biome.decor.is_empty() and _rng.randf() < biome.decor_density:
 				layout.overlay[cell] = biome.decor[_rng.randi_range(0, biome.decor.size() - 1)]
 			layout.ground[cell] = tile
+	if biome.path_fringe.size() == 4:
+		_fringe(biome, layout, liquid, paths)
+
+
+## Bords irréguliers des chemins : sur chaque case de sol voisine d'un chemin, la tuile de
+## bord tournée vers lui (plusieurs si le chemin l'entoure).
+func _fringe(biome: ExpeditionBiome, layout: ZoneLayout, liquid: Dictionary, paths: Dictionary) -> void:
+	var is_path := func(c: Vector2i) -> bool: return paths.has(c) or _exit_lane.has(c)
+	for y in _size.y:
+		for x in _size.x:
+			var cell := Vector2i(x, y)
+			if is_path.call(cell) or liquid.has(cell):
+				continue
+			var tiles: Array[Vector2i] = []
+			for i in 4:
+				if is_path.call(cell + [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT][i]):
+					tiles.append(biome.path_fringe[i])
+			if not tiles.is_empty():
+				layout.fringe[cell] = tiles
 
 
 # --- Outils -------------------------------------------------------------------------------

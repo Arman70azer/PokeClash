@@ -63,6 +63,58 @@ def build(folder, name):
                     dae = os.path.join(base, f)
         dae_to_obj.main(dae, folder, out)
     place_model.main(os.path.join(out, folder + ".obj"), 0.0, 0.0, SCALE)
+    if folder in MIRRORED:
+        mirror_halves(out, folder, MIRRORED[folder])
+
+
+# Textures qui ne contiennent que la moitié gauche d'un motif, que la DS répète en miroir
+# (dossier -> matériaux) : les cadres des fenêtres cintrées de l'entrepôt de Nacrene.
+MIRRORED = {
+    "nacrene_warehouse_interior": ("m_whouse04", "m_whouse05"),
+}
+
+
+def mirror_halves(out, folder, materials):
+    """Pour chaque matériau : texture doublée de son reflet ([moitié | moitié retournée]),
+    et coordonnées u de ses faces divisées par deux. Le motif entier se répète alors
+    normalement, sans rien à faire au rendu."""
+    from PIL import Image, ImageOps
+    mtl_path = os.path.join(out, folder + ".mtl")
+    obj_path = os.path.join(out, folder + ".obj")
+    mtl = open(mtl_path, encoding="utf-8").read().split("\n")
+    current = None
+    for i, line in enumerate(mtl):
+        if line.startswith("newmtl "):
+            current = line.split()[1]
+        elif line.startswith("map_Kd ") and current in materials:
+            name = line[len("map_Kd "):]
+            half = Image.open(os.path.join(out, name)).convert("RGBA")
+            whole = Image.new("RGBA", (half.width * 2, half.height))
+            whole.paste(half, (0, 0))
+            whole.paste(ImageOps.mirror(half), (half.width, 0))
+            mirrored = name[:-len(".png")] + "_mirror.png"
+            whole.save(os.path.join(out, mirrored))
+            mtl[i] = "map_Kd " + mirrored
+    open(mtl_path, "w", encoding="utf-8", newline="\n").write("\n".join(mtl))
+    lines = open(obj_path, encoding="utf-8").read().split("\n")
+    uvs = [line for line in lines if line.startswith("vt ")]
+    last_vt = max(i for i, line in enumerate(lines) if line.startswith("vt "))
+    added, current = [], None
+    for i, line in enumerate(lines):
+        if line.startswith("usemtl "):
+            current = line.split()[1]
+        elif line.startswith("f ") and current in materials:
+            corners = []
+            for corner in line.split()[1:]:
+                parts = corner.split("/")
+                u, v = uvs[int(parts[1]) - 1].split()[1:3]
+                added.append("vt %.6f %s" % (float(u) / 2.0, v))
+                parts[1] = str(len(uvs) + len(added))
+                corners.append("/".join(parts))
+            lines[i] = "f " + " ".join(corners)
+    lines[last_vt + 1:last_vt + 1] = added
+    open(obj_path, "w", encoding="utf-8", newline="\n").write("\n".join(lines))
+    print("miroir :", folder, ", ".join(materials), "(%d coordonnées)" % len(added))
 
 
 # Étage intermédiaire des immeubles en brique : l'étage d'Aspertia 7 (escalier qui

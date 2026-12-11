@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://expedition/expedition_prop.gd" id="prop"]
 [ext_resource type="ArrayMesh" path="res://assets/maps/celestial_tower_area_1/celestial_tomb.obj" id="m_celestial_tomb"]
 [ext_resource type="Texture2D" path="res://assets/maps/celestial_tower_area_1/cemetery_ground.png" id="sheet"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lostlorn_forest/forest_tall_grass.obj" id="encounter_mesh"]
 [ext_resource type="Script" path="res://expedition/cliff_style.gd" id="cliff"]
 [ext_resource type="Texture2D" path="res://assets/maps/celestial_tower_area_1/Celestial Tower Area 1_texture_0004.png" id="c0"]
 [ext_resource type="Texture2D" path="res://assets/maps/celestial_tower_area_1/Celestial Tower Area 1_texture_0009.png" id="c1"]
@@ -47,6 +48,7 @@ ground_variants = Array[Vector2i]([])
 variant_density = 0.08
 path = Vector2i(-1, -1)
 encounter = Vector2i(8, 0)
+path_fringe = Array[Vector2i]([])
 liquid = Vector2i(-1, -1)
 pools = 0
 liquid_border = 0
@@ -55,4 +57,18 @@ decor_density = 0
 props = Array[ExtResource("prop")]([SubResource("p0")])
 trainers = Array[Dictionary]([{"front": Vector2i(6, 7), "sheet": "grand_mere", "title": "Médium"}, {"front": Vector2i(6, 3), "sheet": "grand_pere", "title": "Sage"}, {"front": Vector2i(4, 4), "sheet": "collectionneur", "title": "Mystimaniac"}])
 sheet = ExtResource("sheet")
+encounter_mesh = ExtResource("encounter_mesh")
+step_effect = &"grass"
+encounter_tint = Color(0.54, 0.36, 0.76, 0.82)
+encounter_brightness = 0.95
+step_particle = &"wisp"
+mist = 0.5
+cast_shadows = 0.2
+candles = 0.35
+tomb_details = true
+ground_leaves = true
+mist_breathe = 0.35
+footprints = true
+footprint_color = Color(0.3, 0.24, 0.4, 0.35)
+fauna = Array[StringName]([&"gastly", &"gastly", &"misdreavus", &"misdreavus", &"zubat", &"zubat", &"wisp", &"wisp", &"wisp", &"wisp"])
 cliffs = Array[ExtResource("cliff")]([SubResource("celestial_high")])

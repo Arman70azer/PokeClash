@@ -20,6 +20,8 @@ le béton du quai. Tout le reste reprend les teintes d'Accumula.
 import os
 import shutil
 
+from painted import soften_image
+
 from port_mesh import (Mesh, c5, hline, new_texture, rect_fill, rng_for, speckle, vline, write_texture_import)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -39,6 +41,9 @@ X_MIN, X_MAX = 17, 47
 Y_MIN, Y_MAX = -16, 15
 QUAY_EDGE = 31            # dernière colonne du quai ; la mer commence après
 SEA_X_MAX = 60            # la mer s'étend jusqu'ici (décor)
+# Au sud du port, à partir de cette colonne, la mer du pourtour de la ville (voir
+# world/town_backdrop.gd) : le quai et le ponton du sud y ont un vrai bord, avec son mur.
+SOUTH_SEA_X = 24
 
 # Raccord avec Accumula : colonne de la bordure, juste après la route.
 CURB_X = 18
@@ -52,7 +57,8 @@ BIG_PIER_X = range(QUAY_EDGE + 1, 48)
 WALKWAY_ROWS = (2, 3, 4)
 WALKWAY_X = range(QUAY_EDGE + 1, 47)
 FINGERS = ((36, 37), (42, 43))          # appontements vers le bas
-FINGER_ROWS = range(5, 11)
+# Courts : sous leur bout, un chenal de quatre rangées mène au large, à l'est.
+FINGER_ROWS = range(5, 9)
 SOUTH_PIER_ROWS = (13, 14, 15)
 SOUTH_PIER_X = range(QUAY_EDGE + 1, 45)
 
@@ -89,6 +95,8 @@ def height(kind):
 
 
 def is_sea(x, y):
+    if y == Y_MAX + 1 and SOUTH_SEA_X <= x <= SEA_X_MAX:
+        return True
     return cell_kind(x, y) is None and x > QUAY_EDGE and Y_MIN <= y <= Y_MAX and x <= SEA_X_MAX
 
 
@@ -177,15 +185,15 @@ def tex_wood_post():
 
 
 def tex_sea():
-    """Mer façon Noir et Blanc : bleu franc, petites crêtes de vagues claires."""
+    """Mer façon Noir et Blanc : bleu profond, petites crêtes de vagues claires."""
     rng = rng_for("sea")
-    img = new_texture(32, 32, c5(9, 18, 28))
-    speckle(img, [c5(8, 17, 27), c5(10, 19, 29)], 0.08, rng)
+    img = new_texture(32, 32, c5(6, 13, 22))
+    speckle(img, [c5(5, 12, 21), c5(7, 14, 23)], 0.08, rng)
     crests = [(2, 3, 5), (18, 6, 4), (9, 11, 6), (25, 15, 5), (4, 19, 4), (15, 22, 5), (27, 27, 4), (8, 28, 3)]
     for x, y, n in crests:
-        hline(img, x, x + n, y, c5(16, 24, 31))
-        hline(img, x + 1, x + n + 1, y + 1, c5(7, 15, 25))
-        img.putpixel(((x + n // 2) % 32, y), c5(28, 30, 31))
+        hline(img, x, x + n, y, c5(11, 18, 26))
+        hline(img, x + 1, x + n + 1, y + 1, c5(5, 11, 19))
+        img.putpixel(((x + n // 2) % 32, y), c5(21, 25, 28))
     return img
 
 
@@ -348,7 +356,8 @@ def _pier_edge(mesh, x, y, d, h):
 def _foam(mesh, a, b, fa, fb):
     length = abs(b[0] - a[0]) + abs(b[1] - a[1])
     u0 = (a[0] + a[1]) / 32
-    y = H_WATER + 0.3
+    # Au-dessus de la mer du pourtour de la ville (-19.7), pour rester visible au sud.
+    y = H_WATER + 0.6
     mesh.quad("foam", (a[0], y, a[1]), (b[0], y, b[1]), (fb[0], y, fb[1]), (fa[0], y, fa[1]),
               (u0, 0), (u0 + length / 32, 0), (u0 + length / 32, 0.75), (u0, 0.75), 1.0)
 
@@ -385,12 +394,15 @@ def main():
         shutil.copyfile(os.path.join(ACCUMULA, file), os.path.join(OUT, target))
         write_texture_import(os.path.join(OUT, target))
         textures[material] = target
-    textures.update({
+    own = {
         "concrete": tex_concrete(), "asphalt": tex_asphalt(), "quay_wall": tex_quay_wall(),
         "wood_deck": tex_wood_deck(), "wood_beam": tex_wood_beam(), "wood_post": tex_wood_post(),
         "paint_yellow": tex_paint(c5(30, 25, 8)),
-        "sea": tex_sea(), "foam": tex_foam(),
-    })
+    }
+    # Couleurs adoucies vers la palette d'Accumula, comme les objets du port (painted.py) ;
+    # la mer et son écume gardent leur bleu profond.
+    textures.update({material: soften_image(img) for material, img in own.items()})
+    textures.update({"sea": tex_sea(), "foam": tex_foam()})
     ground = build_ground()
     _paint_markings(ground)
     header = "Port, à droite d'Accumula Town. Généré par tools/maps/build_port.py : modifier ce script plutôt que ce fichier."

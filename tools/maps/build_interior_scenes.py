@@ -41,7 +41,7 @@ ROOMS = {
                                    bounds=(-19, -19, 17, 16),
                                    up=dict(trigger=[(-17, -19), (-16, -19)], dir=UP, arrive=(-17, -18), facing=DOWN)),
     # Chambre sans porte sur la rue : on y arrive et on en repart par l'ascenseur (vers le
-    # hall de l'hôtel, ou le bas du phare).
+    # hall de l'hôtel).
     "driftveil_hotel_room_3": dict(entry=(-17, -18), exit=[(-17, -19), (-16, -19)], exit_dir=UP,
                                    down=dict(trigger=[(-17, -19), (-16, -19)], dir=UP, arrive=(-17, -18), facing=DOWN),
                                    bounds=(-19, -19, 16, 15)),
@@ -49,6 +49,12 @@ ROOMS = {
     "lentimas_house_6": dict(entry=(-13, -9), exit=[(-14, -8), (-13, -8), (-12, -8)]),
     "cafe_warehouse_interior": dict(entry=(-10, -1), exit=[(-11, 0), (-10, 0), (-9, 0)]),
     "nacrene_warehouse_interior": dict(entry=(-13, -8), exit=[(-14, -7), (-13, -7), (-12, -7)]),
+    # Le phare, dessiné pour lui (tools/maps/build_lighthouse_interior.py) : la salle du
+    # gardien, dont l'escalier monte le long du mur de droite, et la lanterne, où l'on
+    # arrive à côté de la trappe.
+    "lighthouse_keeper": dict(entry=(0, 0), exit=[(-1, 1), (0, 1)],
+                              up=dict(trigger=[(3, -4), (4, -4)], dir=UP, arrive=(3, -3), facing=DOWN)),
+    "lighthouse_lantern": dict(down=dict(trigger=[(5, -2), (6, -2)], dir=RIGHT, arrive=(4, -2), facing=LEFT)),
 }
 
 # Portes des bâtiments (sous Doors d'Accumula) : script, réglages.
@@ -70,7 +76,7 @@ DOORS = {
     "MaisonVoisineDoor": dict(position=(200, 2, 597), size=(20, 26), **NUVEMA),
     "CafeDoor": dict(position=(392, 1, -215), size=(24, 34), **NUVEMA),
     "FrigoDoor": dict(zone_path="../../Port/Buildings/ColdStorage", cut_box=((383, 3.95, -1), (18, 28.2, 2)), dark_depth=16),
-    "PhareDoor": dict(position=(744, 14, -96.8), size=(14, 22), tilt=13.4, zone_path="../../Port/Buildings/Lighthouse",
+    "PhareDoor": dict(position=(744, 2, -96.8), size=(14, 22), tilt=13.4, zone_path="../../Port/Buildings/Lighthouse",
                       dark_depth=14, leaf_texture="res://assets/mapobjects/cold_storage_warehouses/cold_storage_warehouse_1/wh1d.png",
                       leaf_region=(0, 17, 10, 15)),
 }
@@ -125,9 +131,12 @@ MAPS = [
      ("Docker", "ouvrier", (-10, -10), ["On a aménagé l'entrepôt en appartement.", "Les caisses, je les garde pour le style."])),
     ("port_entrepot_frigorifique", "Entrepôt frigorifique", "nacrene_warehouse_interior", ("FrigoDoor", (24, -1)), None,
      ("Marin", "marin", (-10, -10), ["Brr ! Le froid, en bas, c'est pour le poisson.", "Nous, on loge en haut, au chaud."])),
-    ("port_phare", "Phare, salle du gardien", "driftveil_hotel_room_3", ("PhareDoor", (46, -7)), None,
-     ("Gardien du phare", "marin", (-10, -11), ["L'ascenseur monte jusqu'à ma salle, sous la lanterne.",
-                                                "D'ici, je guide tous les bateaux du port."])),
+    ("port_phare", "Phare, salle du gardien", "lighthouse_keeper", ("PhareDoor", (46, -7)), "port_phare_lanterne",
+     ("Gardien du phare", "marin", (-1, -5), ["Bienvenue au phare ! Je note dans ce journal chaque bateau qui entre au port.",
+                                              "L'escalier, à droite, monte jusqu'à la lanterne."])),
+    ("port_phare_lanterne", "Phare, la lanterne", "lighthouse_lantern", None, None,
+     ("Ancien gardien", "grand_pere", (3, -9), ["Cette lentille concentre la lumière d'une simple lampe à huile.",
+                                                "Ses deux faisceaux se voient jusqu'au large… Regarde la mer, d'ici !"])),
 ]
 
 # Décalage de chaque intérieur, en cases : loin de la ville et du Centre Pokémon (x ≈ 230 à

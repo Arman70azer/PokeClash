@@ -99,7 +99,7 @@ cut_box = AABB(383, 3.95, -1, 18, 28.2, 2)
 dark_depth = 16
 
 [node name="PhareDoor" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 744, 14, -96.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 744, 2, -96.8)
 script = ExtResource("panel")
 size = Vector2(14, 22)
 tilt = 13.4

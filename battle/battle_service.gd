@@ -15,6 +15,15 @@ signal battle_finished(peer_id: int, outcome: int, engine: BattleEngine, trainer
 
 var _battles := {}  # identifiant réseau -> {"engine": BattleEngine, "trainer": TrainerData}
 var _screen: BattleScreen
+## Soins demandés par le joueur de cet ordinateur : il attend la réponse de l'hôte, puis
+## la fin du fondu au noir (heure de la demande en ms, 0 : aucun soin en cours).
+var _healing_since := 0
+var _healing_fade := false
+## Sans réponse de l'hôte au bout de ce délai (soins refusés), le joueur reprend la main.
+const HEAL_TIMEOUT_MS := 4000
+## Durée pendant laquelle l'écran reste noir, le temps des soins.
+const HEAL_BLACK_TIME := 0.35
+const HEAL_FADE_TIME := 0.2
 
 
 func _enter_tree() -> void:
@@ -57,8 +66,18 @@ func request_trainer_battle(npc: Npc) -> void:
 		_request_trainer_battle.rpc_id(1, npc.get_path())
 
 
+## Vrai pendant les soins du joueur de cet ordinateur (il ne peut pas bouger).
+func is_healing() -> bool:
+	if _healing_since == 0:
+		return false
+	if _healing_fade:
+		return true
+	return Time.get_ticks_msec() - _healing_since < HEAL_TIMEOUT_MS
+
+
 ## Demande à l'infirmière de soigner l'équipe du joueur de cet ordinateur.
 func request_heal() -> void:
+	_healing_since = maxi(Time.get_ticks_msec(), 1)
 	if multiplayer.is_server():
 		_heal(multiplayer.get_unique_id())
 	else:
@@ -84,10 +103,20 @@ func _heal(peer_id: int) -> void:
 	_send_to(peer_id, &"_show_healed", [])
 
 
+## Chez le joueur soigné : l'écran passe au noir le temps des soins, puis l'infirmière
+## annonce que l'équipe est en pleine forme.
 @rpc("authority", "call_remote", "reliable")
 func _show_healed() -> void:
+	var fade := Game.fade
+	if fade != null:
+		_healing_fade = true
+		await fade.fade_out(HEAL_FADE_TIME)
+		await get_tree().create_timer(HEAL_BLACK_TIME).timeout
+		await fade.fade_in(HEAL_FADE_TIME)
+		_healing_fade = false
+	_healing_since = 0
 	Events.message_requested.emit("Infirmière Joëlle", PackedStringArray([
-		"…", "Merci d'avoir attendu. Vos Pokémon sont en pleine forme !", "À bientôt !"]))
+		"Merci d'avoir attendu. Vos Pokémon sont en pleine forme !", "À bientôt !"]))
 
 @rpc("any_peer", "call_remote", "reliable")
 func _request_trainer_battle(npc_path: NodePath) -> void:

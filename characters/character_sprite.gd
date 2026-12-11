@@ -61,6 +61,11 @@ func setup(sheet_id: String, tint: Color = Color.WHITE) -> void:
 	set_pose(Vector2i.DOWN, IDLE_FRAME)
 
 
+## Hauteur du sprite à l'écran, en pixels (pour poser une bulle au-dessus de la tête).
+func sprite_height() -> float:
+	return _pose_rect.size.y if _pose_rect.size.y > 0.0 else 32.0
+
+
 ## Halo de vision : quand le décor cache entièrement le personnage, un disque lumineux
 ## et le personnage lui-même sont dessinés par-dessus le décor. `hidden` : caché ou
 ## non à cette image ; le halo apparaît et disparaît en fondu.

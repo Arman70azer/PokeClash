@@ -2,48 +2,89 @@
 
 [ext_resource type="Script" path="res://expedition/expedition_biome.gd" id="biome"]
 [ext_resource type="Script" path="res://expedition/expedition_prop.gd" id="prop"]
+[ext_resource type="ArrayMesh" path="res://assets/mapobjects/big_icicle_3/big_icicle_3.obj" id="m_obsidian"]
+[ext_resource type="ArrayMesh" path="res://assets/mapobjects/big_icicle_2/big_icicle_2.obj" id="m_obsidian_big"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lostlorn_forest/forest_tree_dark.obj" id="m_charred_tree"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/humilau_city/lagoon_rock.obj" id="m_basalt_rock"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/humilau_city/lagoon_rock.obj" id="m_fumarole"]
+[ext_resource type="Texture2D" path="res://assets/maps/volcano/volcano_ground.png" id="sheet"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lostlorn_forest/forest_tall_grass.obj" id="encounter_mesh"]
+[ext_resource type="Script" path="res://expedition/cliff_style.gd" id="cliff"]
+[ext_resource type="Texture2D" path="res://assets/maps/volcano/volcano_cliff_low_top.png" id="c0"]
+[ext_resource type="Texture2D" path="res://assets/maps/volcano/volcano_cliff_low_wall.png" id="c1"]
+[ext_resource type="Texture2D" path="res://assets/maps/volcano/volcano_cliff_high_top.png" id="c2"]
+[ext_resource type="Texture2D" path="res://assets/maps/volcano/volcano_cliff_high_wall.png" id="c3"]
+
+[sub_resource type="Resource" id="volcano_low"]
+script = ExtResource("cliff")
+height = 16
+top = ExtResource("c0")
+bands = Array[Texture2D]([ExtResource("c1")])
+band_heights = PackedFloat32Array(16)
+stretch_bands = false
+
+[sub_resource type="Resource" id="volcano_high"]
+script = ExtResource("cliff")
+height = 44
+top = ExtResource("c2")
+bands = Array[Texture2D]([ExtResource("c3")])
+band_heights = PackedFloat32Array(44)
+stretch_bands = false
 
 [sub_resource type="Resource" id="p0"]
 script = ExtResource("prop")
-region = Rect2i(1, 9328, 47, 48)
-footprint = Vector2i(3, 2)
+region = Rect2i(0, 0, 0, 0)
+footprint = Vector2i(2, 2)
 weight = 3
+mesh = ExtResource("m_obsidian")
+walls = false
+tint = Color(0.3, 0.14, 0.42, 1)
+brightness = 0.26
+model_scale = 0.9
 
 [sub_resource type="Resource" id="p1"]
 script = ExtResource("prop")
-region = Rect2i(1, 7136, 47, 48)
-footprint = Vector2i(3, 2)
-weight = 2
+region = Rect2i(0, 0, 0, 0)
+footprint = Vector2i(2, 2)
+weight = 1
+mesh = ExtResource("m_obsidian_big")
+walls = false
+tint = Color(0.34, 0.12, 0.36, 1)
+brightness = 0.24
+model_scale = 0.75
 
 [sub_resource type="Resource" id="p2"]
 script = ExtResource("prop")
-region = Rect2i(96, 945, 32, 31)
+region = Rect2i(0, 0, 0, 0)
 footprint = Vector2i(2, 2)
 weight = 2
+mesh = ExtResource("m_charred_tree")
+walls = false
+tint = Color(0.2, 0.13, 0.1, 1)
+brightness = 0.42
+model_scale = 0.8
 
 [sub_resource type="Resource" id="p3"]
 script = ExtResource("prop")
-region = Rect2i(112, 7217, 16, 15)
-footprint = Vector2i(1, 1)
+region = Rect2i(0, 0, 0, 0)
+footprint = Vector2i(2, 2)
 weight = 2
+mesh = ExtResource("m_basalt_rock")
+walls = false
+tint = Color(0.32, 0.22, 0.22, 1)
+brightness = 0.42
 
 [sub_resource type="Resource" id="p4"]
 script = ExtResource("prop")
-region = Rect2i(80, 2899, 24, 45)
+region = Rect2i(0, 0, 0, 0)
 footprint = Vector2i(1, 1)
-weight = 1
-
-[sub_resource type="Resource" id="p5"]
-script = ExtResource("prop")
-region = Rect2i(8, 320, 47, 48)
-footprint = Vector2i(2, 2)
-weight = 1
-
-[sub_resource type="Resource" id="p6"]
-script = ExtResource("prop")
-region = Rect2i(112, 977, 16, 15)
-footprint = Vector2i(1, 1)
-weight = 1
+weight = 2
+mesh = ExtResource("m_fumarole")
+walls = false
+tint = Color(0.36, 0.3, 0.28, 1)
+brightness = 0.45
+model_scale = 0.55
+effect = &"smoke"
 
 [resource]
 script = ExtResource("biome")
@@ -51,28 +92,42 @@ id = &"volcan"
 name = "Volcan"
 type = 1
 description = "Les flancs d'un volcan, où vivent les Pokémon Feu."
-ground = Vector2i(2, 279)
-ground_pattern = Vector2i(1, 1)
-path_pattern = Vector2i(1, 1)
+ground = Vector2i(0, 0)
+ground_pattern = Vector2i(2, 2)
+path_pattern = Vector2i(2, 2)
 corridor = Vector2i(-1, -1)
 corridor_pattern = Vector2i(1, 1)
 islands = false
 halls = false
 prop_rows = false
 encounter_pattern = Vector2i(1, 1)
-liquid_pattern = Vector2i(1, 1)
+liquid_pattern = Vector2i(2, 2)
 shallow = Vector2i(-1, -1)
 shallow_pattern = Vector2i(1, 1)
 walls_liquid = false
 scatter_density = 0.03
-ground_variants = Array[Vector2i]([Vector2i(3, 280)])
+ground_variants = Array[Vector2i]([])
 variant_density = 0.08
-path = Vector2i(1, 226)
-encounter = Vector2i(7, 278)
-liquid = Vector2i(12, 223)
+path = Vector2i(2, 0)
+encounter = Vector2i(6, 0)
+path_fringe = Array[Vector2i]([Vector2i(0, 3), Vector2i(1, 3), Vector2i(2, 3), Vector2i(3, 3)])
+liquid = Vector2i(0, 0)
 pools = 0.07
 liquid_border = 0.35
-decor = Array[Vector2i]([])
-decor_density = 0
-props = Array[ExtResource("prop")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6")])
+decor = Array[Vector2i]([Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2), Vector2i(7, 2)])
+decor_density = 0.035
+props = Array[ExtResource("prop")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4")])
 trainers = Array[Dictionary]([{"front": Vector2i(5, 8), "sheet": "chef", "title": "Cracheur de feu"}, {"front": Vector2i(5, 9), "sheet": "ouvrier", "title": "Motard"}, {"front": Vector2i(1, 5), "sheet": "ouvrier", "title": "Karatéka"}])
+sheet = ExtResource("sheet")
+encounter_mesh = ExtResource("encounter_mesh")
+step_effect = &"grass"
+encounter_tint = Color(0.36, 0.16, 0.12, 0.92)
+encounter_brightness = 0.34
+step_particle = &"ember"
+weather = &"ash"
+lava = true
+cloud_shadows = 0.14
+footprints = true
+footprint_color = Color(0.08, 0.05, 0.06, 0.6)
+fauna = Array[StringName]([&"slugma", &"slugma", &"slugma", &"magcargo", &"volcarona"])
+cliffs = Array[ExtResource("cliff")]([SubResource("volcano_low"), SubResource("volcano_high")])

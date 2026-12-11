@@ -15,6 +15,9 @@ extends MeshInstance3D
 ## Surfaces dont la texture défile, pour animer de l'eau : nom de la surface (matériau
 ## du .obj) -> vitesse en répétitions de texture par seconde.
 @export var scrolling_surfaces: Dictionary = {}
+## Reflets du soleil sur les surfaces qui défilent (eau du port), de 0 à 1 (voir
+## map_zone.gdshaderinc, water_glint).
+@export_range(0.0, 1.0) var water_glint := 0.0
 ## Balancement des objets qui flottent (bateaux, bouées) : amplitude verticale en
 ## unités (0 : immobile) et durée d'un aller-retour en secondes.
 @export var bob_height := 0.0
@@ -35,6 +38,7 @@ func _ready() -> void:
 		var mat := get_surface_override_material(i) as ShaderMaterial
 		if mat != null and scrolling_surfaces.has(surface):
 			mat.set_shader_parameter("uv_scroll", scrolling_surfaces[surface])
+			mat.set_shader_parameter("water_glint", water_glint)
 	_rest_y = position.y
 	# Chaque objet a sa propre phase, d'après sa place : ils ne bougent pas tous ensemble.
 	_bob_phase = fposmod(position.x * 0.037 + position.z * 0.051, TAU)

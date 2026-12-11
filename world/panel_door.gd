@@ -20,7 +20,8 @@ enum Style { SWING, SLIDE, DOUBLE_SLIDE, SHUTTER }
 
 ## Couleur de l'intérieur vu par la porte ouverte (noir, comme dans les jeux).
 const DARK := Color(0.04, 0.035, 0.06)
-## Ouverture d'un battant à gonds (degrés) : il rentre dans le bâtiment.
+## Ouverture d'un battant à gonds (degrés) : il rentre dans le bâtiment. Les gonds sont à
+## droite (la poignée des portes des maisons est à gauche).
 const SWING_ANGLE := 92.0
 ## Les battants qui glissent passent juste derrière la façade, qui les cache.
 const SLIDE_INSET := 1.5
@@ -93,7 +94,7 @@ func _place(amount: float, i: int) -> void:
 	hinge.set_meta(&"amount", amount)
 	match style:
 		Style.SWING:
-			hinge.rotation.y = deg_to_rad(SWING_ANGLE) * amount
+			hinge.rotation.y = -deg_to_rad(SWING_ANGLE) * amount
 		Style.SLIDE:
 			hinge.position.x = size.x * amount
 		Style.DOUBLE_SLIDE:
@@ -139,7 +140,7 @@ func _build_from_texture() -> void:
 			_add_hinge(leaf, Vector3.ZERO)
 		return
 	var leaf := _quad(-w / 2.0, w / 2.0, z, uv0, uv0 + (uv1 - uv0) * leaf_repeat, mat)
-	_add_hinge(leaf, Vector3(-w / 2.0, 0, z) if style == Style.SWING else Vector3.ZERO)
+	_add_hinge(leaf, Vector3(w / 2.0, 0, z) if style == Style.SWING else Vector3.ZERO)
 	var model := get_node_or_null(zone_path) as MeshInstance3D if not zone_path.is_empty() else null
 	if model != null and dark_depth > 0.0:
 		var p := global_position
@@ -195,7 +196,7 @@ func _build_from_model() -> void:
 		copy.set_shader_parameter("hide_count", 0)
 		leaf.material_override = copy
 		if _hinges.is_empty():
-			var at := Vector3(-size.x / 2.0, 0, 0) if style == Style.SWING else Vector3.ZERO
+			var at := Vector3(size.x / 2.0, 0, 0) if style == Style.SWING else Vector3.ZERO
 			_add_hinge(leaf, at)
 		else:
 			# Plusieurs surfaces dans la boîte : un seul battant, plusieurs morceaux.

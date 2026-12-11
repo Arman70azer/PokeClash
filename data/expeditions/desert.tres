@@ -3,14 +3,15 @@
 [ext_resource type="Script" path="res://expedition/expedition_biome.gd" id="biome"]
 [ext_resource type="Script" path="res://expedition/expedition_prop.gd" id="prop"]
 [ext_resource type="Texture2D" path="res://assets/maps/desert_resort/desert_ground.png" id="sheet"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lostlorn_forest/forest_tall_grass.obj" id="encounter_mesh"]
 [ext_resource type="Script" path="res://expedition/cliff_style.gd" id="cliff"]
 [ext_resource type="Texture2D" path="res://assets/maps/desert_resort/Desert Resort Area 2_texture_0009.png" id="c0"]
 [ext_resource type="Texture2D" path="res://assets/maps/desert_resort/Desert Resort Area 2_texture_0003.png" id="c1"]
 [ext_resource type="Texture2D" path="res://assets/maps/desert_resort/Desert Resort Area 2_texture_0066.png" id="c2"]
-[ext_resource type="Texture2D" path="res://assets/maps/desert_resort/Desert Resort Area 2_texture_0002.png" id="c3"]
-[ext_resource type="Texture2D" path="res://assets/maps/desert_resort/Desert Resort Area 2_texture_0005.png" id="c4"]
+[ext_resource type="Texture2D" path="res://assets/maps/desert_resort/desert_cliff_high_top.png" id="c3"]
+[ext_resource type="Texture2D" path="res://assets/maps/desert_resort/desert_cliff_band_low.png" id="c4"]
 [ext_resource type="Texture2D" path="res://assets/maps/desert_resort/Desert Resort Area 2_texture_0006.png" id="c5"]
-[ext_resource type="Texture2D" path="res://assets/maps/desert_resort/Desert Resort Area 2_texture_0007.png" id="c6"]
+[ext_resource type="Texture2D" path="res://assets/maps/desert_resort/desert_cliff_band_rim.png" id="c6"]
 
 [sub_resource type="Resource" id="desert_low"]
 script = ExtResource("cliff")
@@ -85,6 +86,7 @@ ground_variants = Array[Vector2i]([Vector2i(1, 0)])
 variant_density = 0.1
 path = Vector2i(-1, -1)
 encounter = Vector2i(2, 0)
+path_fringe = Array[Vector2i]([])
 liquid = Vector2i(-1, -1)
 pools = 0
 liquid_border = 0
@@ -93,5 +95,16 @@ decor_density = 0
 props = Array[ExtResource("prop")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4")])
 trainers = Array[Dictionary]([{"front": Vector2i(1, 6), "sheet": "collectionneur", "title": "Ruinomane"}, {"front": Vector2i(1, 0), "sheet": "ouvrier", "title": "Montagnard"}, {"front": Vector2i(6, 0), "sheet": "rentier", "title": "Fermier"}])
 sheet = ExtResource("sheet")
-step_effect = &"sand"
+encounter_mesh = ExtResource("encounter_mesh")
+step_effect = &"grass"
+encounter_tint = Color(0.86, 0.62, 0.3, 0.85)
+encounter_brightness = 1.35
+step_particle = &"dry_leaf"
+wind = 0.7
+cast_shadows = 0.24
+heat_haze = true
+sand_wind = 0.45
+footprints = true
+footprint_color = Color(0.66, 0.46, 0.24, 0.45)
+fauna = Array[StringName]([&"fearow", &"fearow", &"diglett", &"diglett", &"diglett", &"sandshrew", &"sandshrew", &"tumbleweed", &"tumbleweed", &"tumbleweed"])
 cliffs = Array[ExtResource("cliff")]([SubResource("desert_low"), SubResource("desert_high")])

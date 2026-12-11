@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cimnqcc53hayi"
+path="res://.godot/imported/tent_blue.obj-4512997e02595d7206ab049a5cb044ad.mesh"
+
+[deps]
+
+files=["res://.godot/imported/tent_blue.obj-4512997e02595d7206ab049a5cb044ad.mesh"]
+
+source_file="res://assets/mapobjects/camp/tent_blue/tent_blue.obj"
+dest_files=["res://.godot/imported/tent_blue.obj-4512997e02595d7206ab049a5cb044ad.mesh", "res://.godot/imported/tent_blue.obj-4512997e02595d7206ab049a5cb044ad.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

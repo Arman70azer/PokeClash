@@ -1,0 +1,107 @@
+newmtl aspertia_building_7_in40_kage_4
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd aspertia_building_7_in40_kage_4_Aspertia_City_Building_7_texture_00010.png
+
+newmtl aspertia_building_7_lambert2_4
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd aspertia_building_7_lambert2_4_Aspertia_City_Building_7_texture_0021.png
+
+newmtl atlas
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd atlas.png
+
+newmtl barrels_atlas
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd barrels_atlas_atlas.png
+
+newmtl crates_atlas
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd crates_atlas_atlas.png
+
+newmtl lentimas_house_6__lambert3
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd lentimas_house_6__lambert3_Lentimas_Town_House_6_texture_00010.png
+
+newmtl lentimas_house_6_desk_book01
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd lentimas_house_6_desk_book01_Lentimas_Town_House_6_texture_0034.png
+
+newmtl lentimas_house_6_desk_book02
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd lentimas_house_6_desk_book02_Lentimas_Town_House_6_texture_0035.png
+
+newmtl lentimas_house_6_fh_bshelf_1
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd lentimas_house_6_fh_bshelf_1_Lentimas_Town_House_6_texture_0019.png
+
+newmtl lentimas_house_6_in40_kage_6
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd lentimas_house_6_in40_kage_6_Lentimas_Town_House_6_texture_00010.png
+
+newmtl lentimas_house_6_pc_desk01
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd lentimas_house_6_pc_desk01_Lentimas_Town_House_6_texture_0037.png
+
+newmtl lentimas_house_6_pc_desk01_pc
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd lentimas_house_6_pc_desk01_pc_Lentimas_Town_House_6_texture_0038.png
+
+newmtl nacrene_warehouse_interior_h_kage
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nacrene_warehouse_interior_h_kage_Nacrene_City_Warehouse_1_texture_0012.png
+
+newmtl nacrene_warehouse_interior_in40_kage_3
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nacrene_warehouse_interior_in40_kage_3_Nacrene_City_Warehouse_1_texture_0012.png
+
+newmtl nacrene_warehouse_interior_lambert2_2
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nacrene_warehouse_interior_lambert2_2_Nacrene_City_Warehouse_1_texture_0020.png
+
+newmtl nacrene_warehouse_interior_lambert2_4
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nacrene_warehouse_interior_lambert2_4_Nacrene_City_Warehouse_1_texture_0024.png
+
+newmtl nuvema_house_2_2f_lambert2_3
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nuvema_house_2_2f_lambert2_3_Nuvema_Town_House_2_2F_texture_0025.png
+
+newmtl nuvema_house_2_2f_lambert3
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nuvema_house_2_2f_lambert3_Nuvema_Town_House_2_2F_texture_0016.png

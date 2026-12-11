@@ -11,6 +11,8 @@ const SHADOW_SHADER := preload("res://shaders/map_zone_shadow.gdshader")
 ## personnage (halo de vision, voir World.is_hidden_from_camera). Rien d'autre ne
 ## l'utilise : les déplacements passent par les grilles des zones.
 const VISION_LAYER := 1 << 19
+## Opacité des rayons de lumière peints dans les modèles (surfaces « hikari »).
+const LIGHT_RAY_OPACITY := 0.6
 
 static var _mtl_cache := {}  # chemin du .obj -> {nom du matériau -> opacité}
 static var _shaded_cache := {}  # modèle -> copie portant ses matériaux (voir shaded)
@@ -56,7 +58,12 @@ static func _material_for(mesh: Mesh, surface: int) -> ShaderMaterial:
 	# "kage" = ombre portée semi-transparente peinte dans le modèle. Certains
 	# modèles rendent l'ombre transparente par le matériau plutôt que par la texture.
 	var opacity := _mtl_opacity(mesh, surface_name)
-	var see_through := "kage" in surface_name or "kage" in texture.resource_path.get_file() or opacity < 0.99
+	# "hikari" = rayons de soleil qui entrent par les fenêtres (texture semi-transparente) :
+	# fondus, un peu atténués, plutôt que découpés en morceaux pleins.
+	var light_rays := "hikari" in surface_name
+	if light_rays:
+		opacity = minf(opacity, LIGHT_RAY_OPACITY)
+	var see_through := light_rays or "kage" in surface_name or "kage" in texture.resource_path.get_file() or opacity < 0.99
 	mat.shader = SHADOW_SHADER if see_through else SHADER
 	mat.set_shader_parameter("albedo_tex", texture)
 	mat.set_shader_parameter("opacity", opacity)

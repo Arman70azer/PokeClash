@@ -22,8 +22,8 @@ const BIOME_IDS: Array[StringName] = [&"aquatique", &"volcan", &"foret", &"jungl
 const ORIGIN := Vector2i(600, 0)
 ## Retour : devant le gardien, à Accumula.
 const RETURN_MAP := &"accumula"
-const RETURN_CELL := Vector2i(-16, -9)
-const RETURN_FACING := Vector2i.LEFT
+const RETURN_CELL := Vector2i(-27, -15)
+const RETURN_FACING := Vector2i.UP
 ## Lancers de Poké Ball permis par joueur et par expédition.
 const BALL_LIMIT := 20
 ## Pokémon sauvages : écart de niveau autour du niveau de la zone (voir WildPokemon).

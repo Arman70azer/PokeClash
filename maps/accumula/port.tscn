@@ -5,6 +5,7 @@
 [ext_resource type="Resource" path="res://assets/maps/port/port_grid.tres" id="3_grid"]
 [ext_resource type="Script" path="res://world/map_object_3d.gd" id="4_obj"]
 [ext_resource type="ArrayMesh" path="res://assets/maps/port/port_water.obj" id="5_water"]
+[ext_resource type="Script" path="res://world/lighthouse_light.gd" id="6_light"]
 [ext_resource type="ArrayMesh" path="res://assets/mapobjects/port/barrels/barrels.obj" id="10_barrels"]
 [ext_resource type="ArrayMesh" path="res://assets/mapobjects/port/bollard/bollard.obj" id="11_bollard"]
 [ext_resource type="ArrayMesh" path="res://assets/mapobjects/cafe_warehouse/Cafe Warehouse.obj" id="12_cafe"]
@@ -40,6 +41,7 @@ script = ExtResource("4_obj")
 scrolling_surfaces = {
 "sea": Vector2(0.03, 0.012)
 }
+water_glint = 0.25
 
 [node name="Buildings" type="Node3D" parent="."]
 
@@ -70,10 +72,13 @@ extra_cells = Array[Vector2i]([Vector2i(28, 7), Vector2i(28, 8), Vector2i(28, 9)
 model_scale = 1.4
 
 [node name="Lighthouse" type="MeshInstance3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 744, 0, -121.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 744, -12, -121.4)
 mesh = ExtResource("26_lighthouse")
 script = ExtResource("4_obj")
 footprint = Rect2i(45, -9, 3, 3)
+
+[node name="Light" type="Node3D" parent="Buildings/Lighthouse"]
+script = ExtResource("6_light")
 
 [node name="Containers" type="MeshInstance3D" parent="Buildings"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 464, 0, -200)
@@ -292,21 +297,21 @@ bob_height = 1
 bob_period = 4.2
 
 [node name="Rowboat1" type="MeshInstance3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 566, -20, 192)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 566, -20, 270)
 mesh = ExtResource("29_rowboat")
 script = ExtResource("4_obj")
 bob_height = 1
 bob_period = 2.8
 
 [node name="Rowboat2" type="MeshInstance3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 618, -20, 192)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 618, -20, 271)
 mesh = ExtResource("29_rowboat")
 script = ExtResource("4_obj")
 bob_height = 1
 bob_period = 3.1
 
 [node name="Rowboat3" type="MeshInstance3D" parent="Buildings"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 700, -20, 193)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 690, -20, 270)
 mesh = ExtResource("29_rowboat")
 script = ExtResource("4_obj")
 bob_height = 1

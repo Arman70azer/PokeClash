@@ -12,8 +12,13 @@ var walkable := {}
 var ground := {}
 ## Tuile posée par-dessus le sol (détails à fond transparent).
 var overlay := {}
+## Bords de chemin posés sur le sol (locale -> tuiles), sous `overlay`.
+var fringe := {}
 ## Image des tuiles de `ground` et `overlay` (null : le tileset).
 var sheet: Texture2D
+## Tuiles de sol remplacées par une texture calée sur le monde (case du tileset ->
+## Texture2D, répétée tous les `largeur` pixels) : l'herbe de la ville autour d'elle.
+var ground_art := {}
 ## Cases de liquide (eau, lave ; locale -> vrai) et cases des clairières.
 var liquid := {}
 var rooms := {}
@@ -23,6 +28,19 @@ var scattered := {}
 var encounter_mesh: Mesh
 ## Animation d'un pas dans les rencontres (voir ExpeditionBiome.step_effect).
 var step_effect: StringName
+## Réglages d'ambiance du biome, lus tels quels (teinte des herbes, temps qu'il fait,
+## lave, vent, nuages, brume, faune… : voir ExpeditionBiome). Un biome vide (aucun effet)
+## pour les zones dessinées à la main (camp, pourtour de la ville).
+var biome := ExpeditionBiome.new()
+## Eau animée (voir ExpeditionZone._build_water) : &"" (aucune), &"pond" (mares : marée
+## lente) ou &"sea" (mer : ressac et écume sur la côte) ; ses tuiles (eau, eau claire des
+## rives) et leur motif ; cases de pontons, que l'eau ne recouvre jamais.
+var water: StringName
+var water_tile := Vector2i(-1, -1)
+var water_pattern := Vector2i.ONE
+var shallow_tile := Vector2i(-1, -1)
+var shallow_pattern := Vector2i.ONE
+var docks := {}
 ## Murs en falaises (voir ExpeditionBiome.cliffs).
 var cliffs: Array[CliffStyle] = []
 var cliff_clearance := 3

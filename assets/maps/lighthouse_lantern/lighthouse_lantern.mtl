@@ -1,0 +1,23 @@
+newmtl atlas
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd atlas.png
+
+newmtl barrels_atlas
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd barrels_atlas_atlas.png
+
+newmtl nuvema_house_2_2f_lambert2_3
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nuvema_house_2_2f_lambert2_3_Nuvema_Town_House_2_2F_texture_0025.png
+
+newmtl nuvema_house_2_2f_lambert3
+Ka 1 1 1
+Kd 1 1 1
+d 1
+map_Kd nuvema_house_2_2f_lambert3_Nuvema_Town_House_2_2F_texture_0016.png

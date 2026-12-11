@@ -1,7 +1,7 @@
 newmtl m_whouse04
 Kd 1 1 1
 d 1
-map_Kd Nacrene City Warehouse 1_texture_0001.png
+map_Kd Nacrene City Warehouse 1_texture_0001_mirror.png
 
 newmtl m_whouse08
 Kd 1 1 1
@@ -26,7 +26,7 @@ map_Kd Nacrene City Warehouse 1_texture_0005.png
 newmtl m_whouse05
 Kd 1 1 1
 d 1
-map_Kd Nacrene City Warehouse 1_texture_0006.png
+map_Kd Nacrene City Warehouse 1_texture_0006_mirror.png
 
 newmtl m_whouse06
 Kd 1 1 1

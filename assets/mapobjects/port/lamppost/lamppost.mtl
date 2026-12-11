@@ -1,11 +1,5 @@
-newmtl iron
+newmtl atlas
 Ka 1 1 1
 Kd 1 1 1
 d 1
-map_Kd iron.png
-
-newmtl lamp
-Ka 1 1 1
-Kd 1 1 1
-d 1
-map_Kd lamp.png
+map_Kd atlas.png

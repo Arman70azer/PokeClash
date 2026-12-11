@@ -1,11 +1,5 @@
-newmtl railing
+newmtl atlas
 Ka 1 1 1
 Kd 1 1 1
 d 1
-map_Kd railing.png
-
-newmtl ramp
-Ka 1 1 1
-Kd 1 1 1
-d 1
-map_Kd ramp.png
+map_Kd atlas.png

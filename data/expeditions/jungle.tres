@@ -2,54 +2,65 @@
 
 [ext_resource type="Script" path="res://expedition/expedition_biome.gd" id="biome"]
 [ext_resource type="Script" path="res://expedition/expedition_prop.gd" id="prop"]
+[ext_resource type="Texture2D" path="res://assets/maps/jungle/jungle_ground.png" id="sheet"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lostlorn_forest/forest_tall_grass.obj" id="encounter_mesh"]
 
 [sub_resource type="Resource" id="p0"]
 script = ExtResource("prop")
 region = Rect2i(9, 112, 46, 48)
 footprint = Vector2i(2, 2)
 weight = 3
+sway = 3
 
 [sub_resource type="Resource" id="p1"]
 script = ExtResource("prop")
-region = Rect2i(13, 448, 38, 48)
+region = Rect2i(13, 445, 38, 51)
 footprint = Vector2i(2, 2)
 weight = 3
+sway = 3
 
 [sub_resource type="Resource" id="p2"]
 script = ExtResource("prop")
 region = Rect2i(72, 65, 48, 47)
 footprint = Vector2i(2, 2)
 weight = 2
+sway = 2
 
 [sub_resource type="Resource" id="p3"]
 script = ExtResource("prop")
-region = Rect2i(12, 512, 41, 48)
+region = Rect2i(12, 506, 41, 54)
 footprint = Vector2i(2, 2)
 weight = 2
+sway = 2
 
 [sub_resource type="Resource" id="p4"]
 script = ExtResource("prop")
 region = Rect2i(14, 209, 36, 47)
 footprint = Vector2i(2, 2)
 weight = 1
+sway = 2
 
 [sub_resource type="Resource" id="p5"]
 script = ExtResource("prop")
 region = Rect2i(64, 10641, 16, 13)
 footprint = Vector2i(1, 1)
 weight = 1
+sway = 2
 
 [sub_resource type="Resource" id="p6"]
 script = ExtResource("prop")
 region = Rect2i(112, 10743, 16, 25)
 footprint = Vector2i(1, 1)
 weight = 2
+sway = 1.5
 
 [sub_resource type="Resource" id="p7"]
 script = ExtResource("prop")
-region = Rect2i(97, 9523, 30, 13)
+region = Rect2i(97, 9523, 30, 18)
 footprint = Vector2i(2, 1)
 weight = 1
+perch = 15
+sway = 1
 
 [resource]
 script = ExtResource("biome")
@@ -57,7 +68,7 @@ id = &"jungle"
 name = "Jungle"
 type = 4
 description = "Une jungle humide, royaume des Pokémon Plante."
-ground = Vector2i(4, 214)
+ground = Vector2i(0, 0)
 ground_pattern = Vector2i(1, 1)
 path_pattern = Vector2i(1, 1)
 corridor = Vector2i(-1, -1)
@@ -67,18 +78,33 @@ halls = false
 prop_rows = false
 encounter_pattern = Vector2i(1, 1)
 liquid_pattern = Vector2i(1, 1)
-shallow = Vector2i(-1, -1)
+shallow = Vector2i(3, 0)
 shallow_pattern = Vector2i(1, 1)
 walls_liquid = false
 scatter_density = 0.03
 ground_variants = Array[Vector2i]([])
 variant_density = 0.08
-path = Vector2i(7, 277)
-encounter = Vector2i(3, 664)
-liquid = Vector2i(1, 440)
+path = Vector2i(1, 0)
+encounter = Vector2i(7, 0)
+path_fringe = Array[Vector2i]([Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(3, 1)])
+liquid = Vector2i(2, 0)
 pools = 0.06
 liquid_border = 0
-decor = Array[Vector2i]([Vector2i(3, 670), Vector2i(3, 672), Vector2i(4, 672)])
+decor = Array[Vector2i]([Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0)])
 decor_density = 0.06
 props = Array[ExtResource("prop")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4"), SubResource("p5"), SubResource("p6"), SubResource("p7")])
 trainers = Array[Dictionary]([{"front": Vector2i(1, 7), "sheet": "fleuriste", "title": "Jardinière"}, {"front": Vector2i(4, 3), "sheet": "ouvrier", "title": "Ranger"}, {"front": Vector2i(2, 7), "sheet": "ecolier", "title": "Ninja"}])
+sheet = ExtResource("sheet")
+encounter_mesh = ExtResource("encounter_mesh")
+step_effect = &"grass"
+encounter_tint = Color(0.2, 0.5, 0.26, 0.45)
+weather = &"drips"
+wind = 0.8
+sun_rays = 5
+mist_color = Color(0.62, 0.78, 0.66, 1)
+mist_pools = 0.26
+canopy = 0.08
+canopy_holes = 0.2
+footprints = true
+footprint_color = Color(0.22, 0.15, 0.08, 0.45)
+fauna = Array[StringName]([&"poliwag", &"poliwag", &"poliwag", &"butterfree", &"butterfree", &"dragonfly", &"dragonfly", &"dragonfly", &"dragonfly", &"exeggcute", &"exeggcute"])

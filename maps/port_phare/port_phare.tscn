@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" path="res://world/game_map.gd" id="map"]
 [ext_resource type="Script" path="res://world/map_zone.gd" id="zone"]
-[ext_resource type="ArrayMesh" path="res://assets/maps/driftveil_hotel_room_3/driftveil_hotel_room_3.obj" id="mesh"]
-[ext_resource type="Resource" path="res://assets/maps/driftveil_hotel_room_3/driftveil_hotel_room_3_grid.tres" id="grid"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lighthouse_keeper/lighthouse_keeper.obj" id="mesh"]
+[ext_resource type="Resource" path="res://assets/maps/lighthouse_keeper/lighthouse_keeper_grid.tres" id="grid"]
 [ext_resource type="Script" path="res://world/warp.gd" id="warp"]
 [ext_resource type="Script" path="res://characters/npc.gd" id="npc"]
 
@@ -26,19 +26,28 @@ shadow_opacity = 0.3
 
 [node name="Leave" type="Node" parent="Warps"]
 script = ExtResource("warp")
-trigger_cells = Array[Vector2i]([Vector2i(1243, -19), Vector2i(1244, -19)])
-direction = Vector2i(0, -1)
+trigger_cells = Array[Vector2i]([Vector2i(1259, 1), Vector2i(1260, 1)])
+direction = Vector2i(0, 1)
 target_map = &"accumula"
 target_cell = Vector2i(46, -6)
 target_facing = Vector2i(0, 1)
 target_door = &"PhareDoor"
 
+[node name="GoUp" type="Node" parent="Warps"]
+script = ExtResource("warp")
+trigger_cells = Array[Vector2i]([Vector2i(1263, -4), Vector2i(1264, -4)])
+direction = Vector2i(0, -1)
+target_map = &"port_phare_lanterne"
+target_cell = Vector2i(1304, -2)
+target_facing = Vector2i(-1, 0)
+any_direction = true
+
 [node name="Objects" type="Node3D" parent="."]
 
 [node name="Habitant" type="Node3D" parent="Objects"]
 script = ExtResource("npc")
-cell = Vector2i(1250, -11)
+cell = Vector2i(1259, -5)
 display_name = "Gardien du phare"
 sheet = "marin"
-lines = PackedStringArray("L'ascenseur monte jusqu'à ma salle, sous la lanterne.", "D'ici, je guide tous les bateaux du port.")
+lines = PackedStringArray("Bienvenue au phare ! Je note dans ce journal chaque bateau qui entre au port.", "L'escalier, à droite, monte jusqu'à la lanterne.")
 wander_radius = 1

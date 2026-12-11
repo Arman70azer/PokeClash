@@ -6,11 +6,12 @@
 [ext_resource type="ArrayMesh" path="res://assets/mapobjects/big_icicle_3/big_icicle_3.obj" id="m_icicle_small"]
 [ext_resource type="ArrayMesh" path="res://assets/mapobjects/big_icicle_1/big_icicle_1.obj" id="m_icicle_big"]
 [ext_resource type="Texture2D" path="res://assets/maps/victory_road/mountain_ground.png" id="sheet"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lostlorn_forest/forest_tall_grass.obj" id="encounter_mesh"]
 [ext_resource type="Script" path="res://expedition/cliff_style.gd" id="cliff"]
-[ext_resource type="Texture2D" path="res://assets/maps/victory_road/Victory Road_texture_0016.png" id="c0"]
-[ext_resource type="Texture2D" path="res://assets/maps/victory_road/Victory Road_texture_0007.png" id="c1"]
+[ext_resource type="Texture2D" path="res://assets/maps/victory_road/mountain_cliff_low_top.png" id="c0"]
+[ext_resource type="Texture2D" path="res://assets/maps/victory_road/mountain_cliff_low_wall.png" id="c1"]
 [ext_resource type="Texture2D" path="res://assets/maps/sinjoh_ruins/grass01gs.png" id="c2"]
-[ext_resource type="Texture2D" path="res://assets/maps/victory_road/Victory Road_texture_0017.png" id="c3"]
+[ext_resource type="Texture2D" path="res://assets/maps/victory_road/mountain_cliff_high_wall.png" id="c3"]
 
 [sub_resource type="Resource" id="mountain_low"]
 script = ExtResource("cliff")
@@ -90,6 +91,7 @@ ground_variants = Array[Vector2i]([])
 variant_density = 0.08
 path = Vector2i(2, 0)
 encounter = Vector2i(4, 0)
+path_fringe = Array[Vector2i]([])
 liquid = Vector2i(-1, -1)
 pools = 0
 liquid_border = 0
@@ -98,5 +100,21 @@ decor_density = 0
 props = Array[ExtResource("prop")]([SubResource("p0"), SubResource("p1"), SubResource("p2"), SubResource("p3"), SubResource("p4")])
 trainers = Array[Dictionary]([{"front": Vector2i(1, 0), "sheet": "ouvrier", "title": "Montagnard"}, {"front": Vector2i(4, 11), "sheet": "lyceenne", "title": "Skieuse"}, {"front": Vector2i(1, 5), "sheet": "gamin", "title": "Karatéka"}])
 sheet = ExtResource("sheet")
-step_effect = &"sand"
+encounter_mesh = ExtResource("encounter_mesh")
+step_effect = &"grass"
+encounter_tint = Color(0.8, 0.9, 1, 0.85)
+encounter_brightness = 1.9
+step_particle = &"snow"
+weather = &"snow"
+ground_snow = 0.72
+wind = 0.45
+mist = 0.08
+mist_color = Color(0.66, 0.74, 0.9, 1)
+cast_shadows = 0.14
+snow_sparkle = 0.25
+cliff_falls = true
+sand_wind = 0.2
+footprints = true
+footprint_color = Color(0.52, 0.62, 0.8, 0.5)
+fauna = Array[StringName]([&"delibird", &"delibird", &"spheal", &"spheal", &"spheal", &"vanillite", &"vanillite"])
 cliffs = Array[ExtResource("cliff")]([SubResource("mountain_low"), SubResource("mountain_high")])

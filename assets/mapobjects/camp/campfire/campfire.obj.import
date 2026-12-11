@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://8u5wslrxar6i"
+path="res://.godot/imported/campfire.obj-af702341f78c024bfda9209caa6d7c2c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/campfire.obj-af702341f78c024bfda9209caa6d7c2c.mesh"]
+
+source_file="res://assets/mapobjects/camp/campfire/campfire.obj"
+dest_files=["res://.godot/imported/campfire.obj-af702341f78c024bfda9209caa6d7c2c.mesh", "res://.godot/imported/campfire.obj-af702341f78c024bfda9209caa6d7c2c.mesh"]
+
+[params]
+
+generate_tangents=false
+generate_lods=false
+generate_shadow_mesh=false
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

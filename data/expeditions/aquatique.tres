@@ -14,6 +14,7 @@ footprint = Vector2i(2, 2)
 weight = 3
 mesh = ExtResource("m_lagoon_palm")
 walls = false
+sway = 3
 
 [sub_resource type="Resource" id="p1"]
 script = ExtResource("prop")
@@ -47,6 +48,7 @@ ground_variants = Array[Vector2i]([])
 variant_density = 0.08
 path = Vector2i(-1, -1)
 encounter = Vector2i(0, 0)
+path_fringe = Array[Vector2i]([])
 liquid = Vector2i(4, 0)
 pools = 0
 liquid_border = 0
@@ -57,3 +59,9 @@ trainers = Array[Dictionary]([{"front": Vector2i(1, 2), "sheet": "marin", "title
 sheet = ExtResource("sheet")
 encounter_mesh = ExtResource("encounter_mesh")
 step_effect = &"grass"
+encounter_tint = Color(0.72, 0.76, 0.4, 0.78)
+encounter_brightness = 1.2
+wind = 1
+cloud_shadows = 0.16
+footprints = true
+fauna = Array[StringName]([&"wingull", &"wingull", &"wingull", &"wingull", &"magikarp", &"magikarp", &"magikarp", &"butterfly", &"butterfly", &"butterfly", &"butterfly", &"butterfly", &"butterfly"])

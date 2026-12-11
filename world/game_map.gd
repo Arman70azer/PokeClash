@@ -22,6 +22,32 @@ const TILE := GameConfig.TILE
 @export var display_name := ""
 ## Cases où apparaissent les nouveaux joueurs, dans l'ordre d'arrivée.
 @export var spawn_cells: Array[Vector2i] = []
+## Ombres des nuages qui passent sur le décor (0 : aucune ; voir clouds.gdshaderinc).
+@export_range(0.0, 0.5) var cloud_shadows := 0.0
+
+
+func _ready() -> void:
+	if cloud_shadows > 0.0:
+		set_cloud_shadows(cloud_shadows)
+
+
+## Règle les ombres des nuages sur tous les modèles de la carte (zones, objets posés, sol
+## des zones en tuiles). Chaque modèle a ses propres matériaux (voir MapMaterials.apply) :
+## les autres cartes ne sont pas touchées.
+func set_cloud_shadows(amount: float) -> void:
+	cloud_shadows = amount
+	for node in find_children("*", "GeometryInstance3D", true, false):
+		var materials: Array[Material] = [(node as GeometryInstance3D).material_override]
+		if node is MeshInstance3D:
+			var mi := node as MeshInstance3D
+			for i in mi.get_surface_override_material_count():
+				materials.append(mi.get_surface_override_material(i))
+			if mi.mesh is PlaneMesh or mi.mesh is QuadMesh:
+				materials.append((mi.mesh as PrimitiveMesh).material)
+		for mat in materials:
+			var sm := mat as ShaderMaterial
+			if sm != null and sm.shader == MapMaterials.SHADER:
+				sm.set_shader_parameter("cloud_amount", amount)
 
 
 ## Zones de la carte : les nœuds qui ont une grille de déplacement.

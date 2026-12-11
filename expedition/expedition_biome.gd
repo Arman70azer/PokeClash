@@ -29,6 +29,10 @@ const NONE := Vector2i(-1, -1)
 ## Chemins qui relient l'entrée aux dresseurs (NONE : pas de chemin dessiné).
 @export var path := NONE
 @export var path_pattern := Vector2i.ONE
+## Bords des chemins (tuiles à fond transparent, chemin en haut, à droite, en bas, à
+## gauche) : posés sur le sol qui borde un chemin, pour une transition irrégulière (vide :
+## bord net).
+@export var path_fringe: Array[Vector2i] = []
 ## Sol des couloirs du labyrinthe, hors des clairières (NONE : le sol de base). Pour une
 ## lagune : des pontons entre des îlots.
 @export var corridor := NONE
@@ -43,9 +47,78 @@ const NONE := Vector2i(-1, -1)
 @export var encounter_pattern := Vector2i.ONE
 ## Hautes herbes en 3D, une par case (à la place de la tuile `encounter`).
 @export var encounter_mesh: Mesh
+## Teinte des hautes herbes en 3D (rouge au volcan, violet au cimetière…) : la couleur, et
+## dans l'alpha la part de recoloration (0 : l'herbe telle quelle).
+@export var encounter_tint := Color(1, 1, 1, 0)
+## Luminosité des hautes herbes (1 : telle quelle ; plus : givre, herbe sèche).
+@export var encounter_brightness := 1.0
 ## Animation d'un pas dans les rencontres : &"grass" (les herbes bougent et cachent les
 ## pieds), &"sand" (nuage de sable), ou vide.
 @export var step_effect: StringName
+## Particules d'un pas dans les herbes : &"leaf" (feuilles), &"dry_leaf" (feuilles
+## sèches), &"ember" (braises), &"snow" (flocons), &"wisp" (feux follets).
+@export var step_particle := &"leaf"
+## Temps qu'il fait sur toute la zone : &"snow" (neige qui tombe), &"ash" (cendres qui
+## tombent), &"leaves" (feuilles qui tombent des arbres en voletant), &"drips" (gouttes
+## qui tombent du feuillage dans les mares), ou vide.
+@export var weather: StringName
+## Le liquide est de la lave animée (courants, croûte, bulles) qui éclaire le sol et les
+## parois alentour ; les fissures de magma des textures pulsent ; des braises s'en élèvent.
+@export var lava := false
+## Part du sol couverte de plaques de neige (0 : aucune).
+@export_range(0.0, 1.0) var ground_snow := 0.0
+## Vent : force du balancement des hautes herbes et des décors qui plient
+## (ExpeditionProp.sway), par rafales qui traversent la zone (0 : aucun).
+@export_range(0.0, 4.0) var wind := 0.0
+## Ombres de nuages qui glissent sur le sol et l'eau : de combien elles assombrissent
+## (0 : aucune).
+@export_range(0.0, 0.5) var cloud_shadows := 0.0
+## Sous-bois : l'ombre du feuillage tombe sur le sol au pied des arbres (les murs), avec
+## des taches de soleil ; de combien elle assombrit (0 : aucune).
+@export_range(0.0, 0.5) var canopy := 0.0
+## Part de cette ombre percée de petites trouées de lumière (0 : ombre pleine).
+@export_range(0.0, 1.0) var canopy_holes := 0.0
+## Rayons de soleil obliques qui traversent le feuillage et éclairent le sol des
+## clairières, près des arbres : combien au plus (0 : aucun).
+@export_range(0, 32) var sun_rays := 0
+## Brume au ras du sol, en écharpes qui dérivent, plus épaisse au loin : sa densité
+## (0 : aucune).
+@export_range(0.0, 1.0) var mist := 0.0
+## Couleur de la brume, et combien elle s'épaissit au-dessus des mares et sur leurs rives
+## (0 : partout pareille).
+@export var mist_color := Color(0.6, 0.56, 0.84)
+@export_range(0.0, 1.0) var mist_pools := 0.0
+## Ombres portées des falaises sur le sol (soleil haut, en haut à gauche) : de combien
+## elles assombrissent (0 : aucune).
+@export_range(0.0, 0.5) var cast_shadows := 0.0
+## Air surchauffé : au loin, l'image ondule et des mirages miroitent sur le sol.
+@export var heat_haze := false
+## Neige qui scintille au soleil : part des pixels de neige qui brillent un instant.
+@export_range(0.0, 1.0) var snow_sparkle := 0.0
+## Chutes depuis le haut des falaises, près de la caméra : cailloux, paquets de neige,
+## gouttes des glaçons ; et, dans les rafales, la neige soufflée des crêtes.
+@export var cliff_falls := false
+## Cimetière : part des tombes devant lesquelles brûle une bougie (flamme qui vacille, halo
+## qui pulse au sol).
+@export_range(0.0, 1.0) var candles := 0.0
+## Toiles d'araignée au bout des murs.
+@export var tomb_details := false
+## Feuilles mortes qui glissent au sol, près de la caméra.
+@export var ground_leaves := false
+## La brume « respire » : elle s'épaissit et s'éclaircit lentement, par endroits.
+@export_range(0.0, 1.0) var mist_breathe := 0.0
+## Traînées de sable qui filent au ras du sol avec le vent : part du sol couverte (0 :
+## aucune).
+@export_range(0.0, 1.0) var sand_wind := 0.0
+## Traces de pas dans le sable ou la cendre (hors des pontons et des herbes), effacées par
+## les vagues près de l'eau et estompées ailleurs ; leur couleur (alpha : opacité).
+@export var footprints := false
+@export var footprint_color := Color(0.45, 0.33, 0.22, 0.4)
+## Faune d'ambiance, hors d'atteinte (voir AmbientFauna) : &"wingull", &"magikarp",
+## &"butterfly", &"slugma", &"magcargo", &"volcarona", &"pidgey", &"caterpie", &"weedle",
+## &"poliwag", &"butterfree", &"dragonfly", &"exeggcute", &"fearow", &"diglett",
+## &"sandshrew", &"tumbleweed".
+@export var fauna: Array[StringName] = []
 ## Eau, lave… : infranchissable (NONE : aucun).
 @export var liquid := NONE
 @export var liquid_pattern := Vector2i.ONE

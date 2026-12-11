@@ -25,6 +25,10 @@ uniform vec3 fade_min = vec3(1.0e9);
 uniform vec3 fade_max = vec3(-1.0e9);
 uniform float fade_amount : hint_range(0.0, 1.0) = 0.0;
 varying float sprite_faded;
+// Vent (décors d'une zone d'expédition) : de combien de pixels le haut du sprite s'écarte,
+// son pied restant fixe ; mêmes rafales que les modèles 3D (voir map_zone.gdshaderinc).
+// Le décalage est arrondi au pixel : le sprite penche en escalier, sans flou.
+uniform float wind_strength = 0.0;
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -44,6 +48,13 @@ void vertex() {
 	vec2 px = floor((ndc * 0.5 + 0.5) * VIEWPORT_SIZE + 0.5);
 	// Selon le moteur de rendu, l'axe vertical de l'écran pointe vers le haut ou vers le bas.
 	vec2 offset = vec2(VERTEX.x, VERTEX.y * sign(PROJECTION_MATRIX[1][1])) * scale;
+	if (wind_strength > 0.0) {
+		vec2 root = origin.xz;
+		float h = clamp(VERTEX.y / max(region.w * float(textureSize(sheet, 0).y), 1.0), 0.0, 1.0);
+		float gust = 0.5 + 0.5 * sin(root.x * 0.01 + root.y * 0.004 - TIME * 1.2);
+		float sway = 0.35 * sin(TIME * 1.8 + root.x * 0.05 + root.y * 0.03) + 0.65 * gust;
+		offset.x += floor(wind_strength * h * sway * scale + 0.5);
+	}
 	ndc = (px + offset) / VIEWPORT_SIZE * 2.0 - 1.0;
 	POSITION = vec4(ndc * anchor.w, sorted.z / sorted.w * anchor.w, anchor.w);
 	UV = region.xy + UV * region.zw;

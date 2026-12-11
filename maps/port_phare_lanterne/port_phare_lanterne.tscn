@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/game_map.gd" id="map"]
+[ext_resource type="Script" path="res://world/map_zone.gd" id="zone"]
+[ext_resource type="ArrayMesh" path="res://assets/maps/lighthouse_lantern/lighthouse_lantern.obj" id="mesh"]
+[ext_resource type="Resource" path="res://assets/maps/lighthouse_lantern/lighthouse_lantern_grid.tres" id="grid"]
+[ext_resource type="Script" path="res://world/warp.gd" id="warp"]
+[ext_resource type="Script" path="res://characters/npc.gd" id="npc"]
+
+[node name="PortPhareLanterne" type="Node3D"]
+script = ExtResource("map")
+map_id = &"port_phare_lanterne"
+display_name = "Phare, la lanterne"
+
+[node name="Interior" type="MeshInstance3D" parent="."]
+mesh = ExtResource("mesh")
+script = ExtResource("zone")
+walk_grid = ExtResource("grid")
+cell_offset = Vector2i(1300, 0)
+saturation = 1.15
+contrast = 1.05
+vertex_shading = 0.35
+shadow_opacity = 0.3
+
+[node name="Warps" type="Node" parent="."]
+
+[node name="GoDown" type="Node" parent="Warps"]
+script = ExtResource("warp")
+trigger_cells = Array[Vector2i]([Vector2i(1305, -2), Vector2i(1306, -2)])
+direction = Vector2i(1, 0)
+target_map = &"port_phare"
+target_cell = Vector2i(1263, -3)
+target_facing = Vector2i(0, 1)
+any_direction = true
+
+[node name="Objects" type="Node3D" parent="."]
+
+[node name="Habitant" type="Node3D" parent="Objects"]
+script = ExtResource("npc")
+cell = Vector2i(1303, -9)
+display_name = "Ancien gardien"
+sheet = "grand_pere"
+lines = PackedStringArray("Cette lentille concentre la lumière d'une simple lampe à huile.", "Ses deux faisceaux se voient jusqu'au large… Regarde la mer, d'ici !")
+wander_radius = 1

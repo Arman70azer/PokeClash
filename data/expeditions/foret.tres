@@ -17,6 +17,7 @@ region = Rect2i(0, 0, 0, 0)
 footprint = Vector2i(2, 2)
 weight = 3
 mesh = ExtResource("m_forest_tree_light")
+sway = 1.6
 
 [sub_resource type="Resource" id="p1"]
 script = ExtResource("prop")
@@ -24,6 +25,7 @@ region = Rect2i(0, 0, 0, 0)
 footprint = Vector2i(2, 2)
 weight = 2
 mesh = ExtResource("m_forest_tree_dark")
+sway = 1.6
 
 [sub_resource type="Resource" id="p2"]
 script = ExtResource("prop")
@@ -40,6 +42,7 @@ footprint = Vector2i(3, 3)
 weight = 1
 mesh = ExtResource("m_hollow_stump")
 walls = false
+hideout = 16
 
 [sub_resource type="Resource" id="p4"]
 script = ExtResource("prop")
@@ -81,6 +84,7 @@ ground_variants = Array[Vector2i]([])
 variant_density = 0.08
 path = Vector2i(-1, -1)
 encounter = Vector2i(0, 0)
+path_fringe = Array[Vector2i]([])
 liquid = Vector2i(-1, -1)
 pools = 0
 liquid_border = 0
@@ -91,3 +95,10 @@ trainers = Array[Dictionary]([{"front": Vector2i(0, 9), "sheet": "chasseur_insec
 sheet = ExtResource("sheet")
 encounter_mesh = ExtResource("encounter_mesh")
 step_effect = &"grass"
+weather = &"leaves"
+wind = 0.7
+sun_rays = 10
+canopy = 0.32
+footprints = true
+footprint_color = Color(0.16, 0.26, 0.1, 0.32)
+fauna = Array[StringName]([&"pidgey", &"pidgey", &"caterpie", &"weedle", &"butterfly", &"butterfly", &"butterfly", &"butterfly", &"butterfly"])

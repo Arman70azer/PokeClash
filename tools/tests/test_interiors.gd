@@ -167,7 +167,7 @@ func _test_regions(world: Node) -> void:
 		apart = apart and rects[i][1].position.x > 260
 		for j in range(i + 1, rects.size()):
 			apart = apart and not rects[i][1].intersects(rects[j][1])
-	_check(apart and rects.size() == 25, "vingt-cinq intérieurs, chacun à sa place dans le monde (%d)" % rects.size())
+	_check(apart and rects.size() == 26, "vingt-six intérieurs, chacun à sa place dans le monde (%d)" % rects.size())
 
 
 func _reachable(map: Node, start: Vector2i) -> Dictionary:

@@ -147,6 +147,8 @@ func _build_props() -> void:
 		if TREE_REGIONS.has(atlas):
 			sprite = _standing_sprite(TREE_REGIONS[atlas])
 			sprite.position = Vector3((cell.x + 1) * TILE, ground_height, (cell.y + 2) * TILE - 3.0)
+			# Repéré par la vie de la ville (TownLife) : feuilles qui tombent, Ratentif.
+			sprite.set_meta(&"tree", true)
 		elif atlas.x in TREE_BODY_COLUMNS and atlas.y in TREE_BODY_ROWS:
 			continue
 		elif TALL_PROPS.has(atlas):

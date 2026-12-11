@@ -74,8 +74,15 @@ func _run() -> void:
 	service.request_heal()
 	await _frames(2)
 	_check(pokemon.hp() == pokemon.max_hp(), "l'équipe est soignée")
-	_check(root.get_node("Game").dialogue.is_open(), "l'infirmière l'annonce dans la boîte de dialogue")
+	# Le temps des soins, l'écran passe au noir et le joueur attend sans bouger.
+	var fade: Node = root.get_node("Game").fade
+	await _until(func() -> bool: return fade.modulate.a > 0.99, 2.0)
+	_check(fade.modulate.a > 0.99 and player.is_busy(), "l'écran passe au noir le temps des soins")
+	await _until(func() -> bool: return root.get_node("Game").dialogue.is_open(), 6.0)
+	_check(root.get_node("Game").dialogue.is_open() and fade.modulate.a < 0.01, "puis l'infirmière l'annonce, l'écran revenu")
 	_close_dialogue()
+	await _frames(2)
+	_check(not player.is_busy(), "le joueur repart")
 
 	# Boutique : on marche le long du comptoir (plus de murs invisibles sur les tapis),
 	# et les vendeurs répondent depuis l'autre côté.
@@ -192,11 +199,11 @@ func _test_expedition(player: Node, world: Node) -> void:
 	var game: Node = root.get_node("Game")
 	var expeditions: Node = game.expeditions
 	var town: Node = world.map(&"accumula")
-	_check(town.interactable_facing(Vector2i(-16, -9), Vector2i.LEFT) != null, "le gardien répond au bout de la rue du haut")
-	_check(not town.can_step(Vector2i(-16, -9), Vector2i(-17, -9)), "le gardien bouche le passage")
-	_check(not town.can_step(Vector2i(-17, -9), Vector2i(-17, -10)) and town.zone_at(Vector2i(-18, -10)) == null,
-		"murs de pierre de chaque côté du passage")
-	_teleport(player, Vector2i(-16, -9))
+	_check(town.interactable_facing(Vector2i(-27, -15), Vector2i.UP) != null, "le gardien répond sous l'arche du camp")
+	_check(not town.can_step(Vector2i(-27, -15), Vector2i(-27, -16)), "le gardien bouche le passage")
+	_check(town.zone_at(Vector2i(-28, -16)) == null and town.zone_at(Vector2i(-26, -16)) == null
+		and town.zone_at(Vector2i(-27, -17)) == null, "l'arche ne laisse passer qu'en son milieu")
+	_teleport(player, Vector2i(-27, -15))
 	expeditions.request_start(&"foret")
 	await _until(func(): return player.map_id == &"expedition" and not player.moving, 6.0)
 	_check(player.map_id == &"expedition" and expeditions.is_running(), "départ en expédition dans la forêt")
@@ -252,7 +259,7 @@ func _test_expedition(player: Node, world: Node) -> void:
 	player.moving = false
 	player._server_move(Vector2i.DOWN)
 	await _until(func(): return player.map_id == &"accumula" and not player.moving, 6.0)
-	_check(player.map_id == &"accumula" and player.cell == Vector2i(-16, -9), "retour devant le gardien (%s %s)" % [player.map_id, player.cell])
+	_check(player.map_id == &"accumula" and player.cell == Vector2i(-27, -15), "retour devant le gardien (%s %s)" % [player.map_id, player.cell])
 	expeditions._grace = 0.0
 	await _frames(3)
 	_check(not expeditions.is_running(), "l'expédition se termine quand la zone est vide")

@@ -96,7 +96,7 @@ func update_vision_halo(hidden: bool, delta: float) -> void:
 		_sprite.update_vision_halo(hidden, delta)
 
 
-## Vrai si le joueur ne peut pas bouger : conversation ou combat en cours.
+## Vrai si le joueur ne peut pas bouger : conversation, combat ou soins en cours.
 func is_busy() -> bool:
 	var box := Game.dialogue
 	var battles := Game.battles
@@ -108,6 +108,8 @@ func is_busy() -> bool:
 	if Game.pc != null and Game.pc.is_open():
 		return true
 	if Game.expedition_screen != null and Game.expedition_screen.is_open():
+		return true
+	if battles != null and is_local() and battles.is_healing():
 		return true
 	return (box != null and box.is_open()) or (battles != null and battles.is_in_battle(peer_id))
 

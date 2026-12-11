@@ -39,7 +39,9 @@ add("Cafe", "cafe", (376, 0, -210), footprint=(21, -15, 6, 2))  # door in front 
 add("ColdStorage", "cold_storage", (428, 0, -56), footprint=(23, -7, 7, 7))  # shutter in front of (27, 0)
 add("Warehouse", "warehouse", (409.5, 0, 164), footprint=(21, 6, 7, 6), scale=1.4,
     extra=[(x, y) for x in (28, 29) for y in range(7, 12)])  # door in front of (24, 12)
-add("Lighthouse", "lighthouse", (744, 0, -121.4), footprint=(45, -9, 3, 3))  # door in front of (46, -6)
+add("Lighthouse", "lighthouse", (744, -12, -121.4), footprint=(45, -9, 3, 3))  # door in front of (46, -6)
+# Enfoncé de 12 : le socle du modèle (porte à 14 au-dessus de sa base) disparaît dans le
+# quai, le seuil de la porte n'est plus qu'une petite marche.
 # Cargo.
 add("Containers", "containers", (464, 0, -200), footprint=(28, -13, 2, 2))
 add("ContainerBlue", "container_blue", (464, 0, -248), footprint=(28, -16, 2, 1))
@@ -71,9 +73,11 @@ add("FishingBoat1", "fishing_boat_v", (545, W, 128), bob=1.0, period=4.0)
 add("Sailboat1", "sailboat_v", (640, W, 128), bob=1.2, period=3.6)
 add("Sailboat2", "sailboat_v", (724, W, 128), bob=1.2, period=3.9)
 add("FishingBoat2", "fishing_boat_v", (772, W, 126), bob=1.0, period=4.2)
-add("Rowboat1", "rowboat", (566, W, 192), bob=1.0, period=2.8)
-add("Rowboat2", "rowboat", (618, W, 192), bob=1.0, period=3.1)
-add("Rowboat3", "rowboat", (700, W, 193), bob=1.0, period=3.0)
+# Barques amarrées au sud du ponton sud, côté large : le chenal entre le bout des
+# appontements et le ponton sud reste libre, pour que les bateaux puissent sortir.
+add("Rowboat1", "rowboat", (566, W, 270), bob=1.0, period=2.8)
+add("Rowboat2", "rowboat", (618, W, 271), bob=1.0, period=3.1)
+add("Rowboat3", "rowboat", (690, W, 270), bob=1.0, period=3.0)
 add("Rowboat4", "rowboat_v", (744, W, 236), bob=1.0, period=2.9)
 add("BuoyRed", "nav_buoy_red", (900, W, -70), bob=1.5, period=2.6)
 add("BuoyGreen", "nav_buoy_green", (900, W, 180), bob=1.5, period=2.4)
@@ -85,13 +89,14 @@ out = ['[gd_scene format=3]', '',
        '[ext_resource type="ArrayMesh" path="res://assets/maps/port/port.obj" id="2_mesh"]',
        '[ext_resource type="Resource" path="res://assets/maps/port/port_grid.tres" id="3_grid"]',
        '[ext_resource type="Script" path="res://world/map_object_3d.gd" id="4_obj"]',
-       '[ext_resource type="ArrayMesh" path="res://assets/maps/port/port_water.obj" id="5_water"]']
+       '[ext_resource type="ArrayMesh" path="res://assets/maps/port/port_water.obj" id="5_water"]',
+       '[ext_resource type="Script" path="res://world/lighthouse_light.gd" id="6_light"]']
 for m in used:
     out.append(f'[ext_resource type="ArrayMesh" path="{MESHES[m]}" id="{ids[m]}"]')
 out += ['', '[node name="Port" type="MeshInstance3D"]', 'mesh = ExtResource("2_mesh")', 'script = ExtResource("1_zone")',
         'walk_grid = ExtResource("3_grid")', '',
         '[node name="Water" type="MeshInstance3D" parent="."]', 'mesh = ExtResource("5_water")', 'script = ExtResource("4_obj")',
-        'scrolling_surfaces = {', '"sea": Vector2(0.03, 0.012)', '}', '',
+        'scrolling_surfaces = {', '"sea": Vector2(0.03, 0.012)', '}', 'water_glint = 0.25', '',
         '[node name="Buildings" type="Node3D" parent="."]', '']
 for name, mesh, (x, y, z), fp, extra, bob, period, scale in objs:
     out.append(f'[node name="{name}" type="MeshInstance3D" parent="Buildings"]')
@@ -108,5 +113,8 @@ for name, mesh, (x, y, z), fp, extra, bob, period, scale in objs:
         out.append(f'bob_height = {bob:g}')
         out.append(f'bob_period = {period:g}')
     out.append('')
+    if name == "Lighthouse":
+        # Le feu du phare : faisceaux qui tournent (world/lighthouse_light.gd).
+        out += ['[node name="Light" type="Node3D" parent="Buildings/Lighthouse"]', 'script = ExtResource("6_light")', '']
 open(OUT_PATH, "w", encoding="utf-8", newline="\n").write("\n".join(out))
 print(len(objs), "objects")

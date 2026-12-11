@@ -117,6 +117,8 @@ class Mesh:
                  (cx + math.cos(a0) * radius, y0, cz + math.sin(a0) * radius)]
             uv = [(u0, v_top), (u1, v_top), (u1, v_bottom), (u0, v_bottom)]
             self.poly(material, p[::-1], uv[::-1], None, tint)
+            # Facette d'une surface arrondie : sans contour (voir painted.py).
+            self.faces[material][-1]["smooth"] = True
         if cap:
             pts = [(cx + math.cos(2 * math.pi * i / sides) * rt, y1, cz + math.sin(2 * math.pi * i / sides) * rt)
                    for i in range(sides)]
@@ -201,6 +203,18 @@ class Mesh:
         with open(os.path.join(folder, name + ".mtl"), "w", encoding="utf-8", newline="\n") as f:
             f.write("\n".join(mtl))
         write_obj_import(os.path.join(folder, name + ".obj"))
+
+
+def remove_stale_textures(folder, keep):
+    """Retire d'un dossier les textures d'une version précédente (et leur .import) qui ne
+    sont pas dans keep. Celles qu'on réécrit gardent leur .import, donc leur uid : les
+    modèles déjà importés qui y renvoient restent valides."""
+    if not os.path.isdir(folder):
+        return
+    for old in os.listdir(folder):
+        texture = old[:-len(".import")] if old.endswith(".png.import") else old
+        if texture.endswith(".png") and texture not in keep:
+            os.remove(os.path.join(folder, old))
 
 
 def write_texture_import(path):

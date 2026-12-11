@@ -20,6 +20,7 @@ import os
 import sys
 import tempfile
 
+import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -150,11 +151,21 @@ def write_obj(path, by_material, textures, comment):
         f.write("\n".join(mtl))
 
 
+def soften(image, multiply=(0.86, 0.84, 0.92), desaturate=0.15):
+    """Herbe de la carte d'origine, vert citron très clair, adoucie : un peu plus sombre,
+    plus froide et moins saturée, pour s'accorder aux sapins bleu-vert et aux hautes herbes."""
+    a = np.asarray(image).astype(np.float32)
+    rgb = a[..., :3] * np.array(multiply, dtype=np.float32)
+    luma = (rgb @ np.array([0.299, 0.587, 0.114], dtype=np.float32))[..., None]
+    a[..., :3] = np.clip(rgb + (luma - rgb) * desaturate, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA").copy()
+
+
 def ground_sheet():
     """Planche du sol, en cases de 16 : l'herbe (4 x 4 cases qui se répètent), puis des
-    détails à fond transparent (fleurs, touffes, terre)."""
+    détails à fond transparent (fleurs, touffes, terre) ; le tout adouci (soften)."""
     def tex(n):
-        return Image.open(os.path.join(FOREST, TEX % n)).convert("RGBA")
+        return soften(Image.open(os.path.join(FOREST, TEX % n)).convert("RGBA"))
     sheet = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
     sheet.paste(tex("0001"), (0, 0))           # herbe : cases (0, 0) à (3, 3)
     sheet.paste(tex("00010"), (64, 0))         # fleurs : (4, 0)
