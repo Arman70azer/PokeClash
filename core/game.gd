@@ -9,6 +9,10 @@ var world: World
 var battles: BattleService
 ## Écran de combat de cet ordinateur.
 var battle_screen: BattleScreen
+## Défis entre joueurs et invitations aux combats à plusieurs (coopération, raid).
+var lobby: BattleLobby
+## Questions des combats à plusieurs (défi, invitation), sur cet ordinateur.
+var lobby_prompt: LobbyPrompt
 ## Données et sauvegardes des joueurs (chez l'hôte).
 var profiles: PlayerProfiles
 ## Menu du jeu (équipe, sac, sauvegarde) de cet ordinateur.

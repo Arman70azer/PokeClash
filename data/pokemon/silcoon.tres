@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/silcoon.png" id="battle"]
 [ext_resource type="Script" path="res://battle/data/evolution_data.gd" id="evolution"]
 [ext_resource type="Resource" path="res://data/moves/harden.tres" id="m106"]
 [ext_resource type="Resource" path="res://data/abilities/shed_skin.tres" id="a61"]
@@ -39,5 +40,12 @@ base_experience = 72
 catch_rate = 120
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 50, 47)
+back_region = Rect2i(0, 47, 50, 47)
+animation_frame_offset = Vector2i(50, 0)
+animation_columns = 29
+front_animation = PackedInt32Array(0, 180, 1, 60, 2, 120, 3, 60, 4, 60, 5, 60, 6, 120, 3, 60, 4, 60, 5, 60, 6, 120, 3, 60, 4, 600, 7, 60, 6, 60, 8, 120, 9, 60, 10, 60, 11, 60, 8, 120, 9, 60, 10, 60, 11, 60, 8, 120, 9, 600, 12, 60, 11, 60, 8, 60, 13, 120, 14, 60, 11, 60, 8, 60, 13, 120, 14, 60, 11, 60, 8, 60, 13, 420, 15, 60, 16, 60, 17, 60, 16, 120, 18, 60, 19, 60, 20, 60, 21, 180, 22, 60, 23, 60, 24, 120, 25, 60, 26, 60, 27, 60, 28, 120)
+back_animation = PackedInt32Array(0, 400, 1, 100, 2, 100, 1, 100, 0, 100, 1, 100, 2, 100, 1, 100, 0, 100, 1, 100, 2, 100, 1, 100, 0, 400, 3, 100, 4, 100, 5, 100, 6, 100, 7, 100, 8, 100, 7, 100, 9, 100, 7, 100, 8, 100, 7, 100, 9, 400, 3, 100, 4, 100, 5, 100, 6, 100, 7, 100, 8, 100, 7, 100, 9, 100, 7, 100, 8, 100, 7, 100, 9, 400, 10, 100, 11, 100, 12, 100, 13, 100, 14, 100, 15, 100, 16, 100, 17, 100, 18, 100, 19, 100, 20, 100, 21, 100, 22, 100, 23, 100, 24, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(199, 474, 32, 32)

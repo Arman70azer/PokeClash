@@ -25,8 +25,10 @@ const FEMALE_COLOR := Color8(240, 88, 104)
 const UP_COLOR := Color8(224, 64, 56)
 const DOWN_COLOR := Color8(64, 112, 224)
 const SLIDE_TIME := 0.12
-## Respiration du sprite : durée de chaque image.
+## Sprite sans animation : durée de chacune de ses deux images.
 const BREATH_TIME := 0.5
+## Ligne des pieds du Pokémon sur la carte, depuis le haut de la carte (le nom est à 88).
+const SPRITE_FEET := 84.0
 
 ## Fond clair (PC) ou écran tactile brun (menu).
 var light := false
@@ -36,7 +38,8 @@ var _page := 0
 var _page_dir := 0
 var _slide := 1.0
 var _pulse := 0.0
-var _breath := 0.0
+## Temps écoulé dans l'animation du sprite.
+var _anim_time := 0.0
 var _open := false
 
 
@@ -86,7 +89,7 @@ func _process(delta: float) -> void:
 	if not _open:
 		return
 	_pulse = fmod(_pulse + delta * 4.0, TAU)
-	_breath = fmod(_breath + delta, BREATH_TIME * 2.0)
+	_anim_time += delta
 	_slide = minf(1.0, _slide + delta / SLIDE_TIME)
 	queue_redraw()
 
@@ -173,12 +176,19 @@ func _draw_header() -> void:
 ## Carte de gauche : le Pokémon, toujours visible quelle que soit la page.
 func _draw_card(pokemon: PokemonInstance) -> void:
 	DsUi.draw_message_frame(self, CARD)
-	var frame := 1 if _breath >= BREATH_TIME else 0
+	# Animation de face en boucle (sans animation : respiration à deux images).
+	var frame := 1 if fmod(_anim_time, BREATH_TIME * 2.0) >= BREATH_TIME else 0
+	if BattleSprites.is_animated(pokemon.species, false):
+		frame = BattleSprites.animation_frame(pokemon.species, false, _anim_time)
 	var sprite := BattleSprites.pokemon(pokemon.species, false, frame)
 	if sprite == null:
 		sprite = BattleSprites.pokemon(pokemon.species, false, 0)
 	if sprite != null:
-		var at := Vector2(CARD.get_center().x - sprite.get_width() / 2.0, CARD.position.y + 4).round()
+		# Placé d'après la zone dessinée par toute l'animation (il ne bouge pas d'une image
+		# à l'autre) : centré, pieds sur la ligne SPRITE_FEET, sans dépasser en haut.
+		var bounds := BattleSprites.drawn_bounds(pokemon.species, false)
+		var top := maxf(CARD.position.y + SPRITE_FEET - bounds.end.y, CARD.position.y + 4 - bounds.position.y)
+		var at := Vector2(CARD.get_center().x - bounds.get_center().x, top).round()
 		draw_texture(sprite, at)
 	var x := CARD.position.x + 8
 	var y := CARD.position.y + 88

@@ -12,4 +12,5 @@ power = 40
 accuracy = 100
 pp = 20
 priority = 0
+target = 4
 description = "Déclenche un terrible ouragan sur l'ennemi. Peut aussi l'apeurer."

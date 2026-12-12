@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/trapinch.png" id="battle"]
 [ext_resource type="Script" path="res://battle/data/evolution_data.gd" id="evolution"]
 [ext_resource type="Resource" path="res://data/moves/sand_attack.tres" id="m28"]
 [ext_resource type="Resource" path="res://data/moves/astonish.tres" id="m310"]
@@ -112,5 +113,12 @@ base_experience = 58
 catch_rate = 255
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 41, 45)
+back_region = Rect2i(0, 45, 41, 45)
+animation_frame_offset = Vector2i(41, 0)
+animation_columns = 5
+front_animation = PackedInt32Array(0, 90, 1, 90, 2, 90, 1, 90, 0, 90, 1, 90, 3, 90, 1, 90, 0, 90, 1, 90, 2, 90, 1, 90, 0, 90, 1, 90, 3, 90, 1, 90)
+back_animation = PackedInt32Array(0, 180, 1, 90, 2, 90, 1, 90, 0, 90, 1, 90, 3, 90, 4, 90, 3, 90, 0, 90, 1, 90, 2, 90, 1, 90, 0, 90, 1, 90, 3, 90, 4, 90, 3, 90)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(579, 550, 32, 32)

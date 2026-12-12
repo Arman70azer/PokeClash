@@ -12,4 +12,5 @@ power = 90
 accuracy = 100
 pp = 15
 priority = 0
+target = 5
 description = "Déclenche une violente tempête de fleurs qui inflige des dégâts à tous les Pokémon alentour."

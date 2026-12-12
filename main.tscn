@@ -12,6 +12,8 @@
 [ext_resource type="Script" path="res://storage/pc_screen.gd" id="21"]
 [ext_resource type="Script" path="res://expedition/expedition_screen.gd" id="22"]
 [ext_resource type="Script" path="res://expedition/expedition_service.gd" id="23"]
+[ext_resource type="Script" path="res://battle/lobby/battle_lobby.gd" id="24"]
+[ext_resource type="Script" path="res://battle/lobby/lobby_prompt.gd" id="25"]
 
 [node name="Main" type="Node"]
 
@@ -53,6 +55,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("7")
+
+[node name="LobbyPrompt" type="Control" parent="UI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("25")
 
 [node name="GameMenu" type="Control" parent="UI"]
 layout_mode = 3
@@ -96,6 +108,9 @@ script = ExtResource("22")
 
 [node name="Battles" type="Node" parent="."]
 script = ExtResource("12")
+
+[node name="Lobby" type="Node" parent="."]
+script = ExtResource("24")
 
 [node name="ScreenFade" type="ColorRect" parent="UI"]
 anchors_preset = 15

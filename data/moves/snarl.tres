@@ -19,5 +19,6 @@ power = 55
 accuracy = 95
 pp = 15
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur hurle sur l'ennemi. Baisse l'Attaque Spéciale de l'ennemi."

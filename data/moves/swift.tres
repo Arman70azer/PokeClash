@@ -12,4 +12,5 @@ power = 60
 accuracy = 0
 pp = 20
 priority = 0
+target = 4
 description = "Le lanceur envoie des rayons d'étoiles. Touche toujours l'ennemi."

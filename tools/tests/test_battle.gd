@@ -39,8 +39,62 @@ func _initialize() -> void:
 	_test_happiness()
 	_test_other_evolutions()
 	_test_capture()
+	_test_double_battle()
+	_test_targeting()
+	_test_double_replacement()
+	_test_coop_mode()
+	_test_hand_over()
+	_test_raid_mode()
+	_test_pvp_mode()
+	_test_solo_modes()
+	_test_battle_text_views()
+	_test_battle_sprites()
 	print("Tests de combat : %d réussis, %d ratés" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
+
+
+## Sprites de combat animés (Noir et Blanc) : une planche par espèce, deux animations,
+## des images toujours dans la planche, les mêmes pieds pour toutes les images.
+func _test_battle_sprites() -> void:
+	var missing: Array[String] = []
+	var bad_frames: Array[String] = []
+	for file in DirAccess.get_files_at("res://data/pokemon"):
+		if not file.ends_with(".tres"):
+			continue
+		var species: PokemonSpecies = load("res://data/pokemon/" + file)
+		for back in [false, true]:
+			if not BattleSprites.is_animated(species, back):
+				missing.append("%s (%s)" % [file, "dos" if back else "face"])
+				continue
+			var steps := species.animation(back)
+			var total := 0
+			for i in range(1, steps.size(), 2):
+				total += steps[i]
+			var size := species.frame_region(back, 0).size
+			for time in [0.0, total / 2000.0, total / 1000.0 + 0.05, 1234.5]:
+				var frame := BattleSprites.animation_frame(species, back, time)
+				var texture := BattleSprites.pokemon(species, back, frame)
+				if texture == null or Vector2i(texture.get_size()) != size:
+					bad_frames.append("%s %s t=%s" % [file, "dos" if back else "face", time])
+	check(missing.is_empty(), "chaque espèce a une animation de face et de dos : %s" % [missing])
+	check(bad_frames.is_empty(), "les images des animations sont dans la planche, toutes de la même taille : %s" % [bad_frames])
+	# Début de l'animation, et retour au début après une boucle.
+	var steps := BULBASAUR.animation(false)
+	var loop := 0
+	for i in range(1, steps.size(), 2):
+		loop += steps[i]
+	check_eq(BattleSprites.animation_frame(BULBASAUR, false, 0.0), steps[0], "Bulbizarre : l'animation commence par sa première image")
+	check_eq(BattleSprites.animation_frame(BULBASAUR, false, steps[1] / 1000.0 + 0.001), steps[2], "Bulbizarre : puis passe à la deuxième")
+	check_eq(BattleSprites.animation_frame(BULBASAUR, false, loop / 1000.0 + 0.001), steps[0], "Bulbizarre : l'animation boucle")
+	# Pieds : milieu du bas de la case.
+	var region := BULBASAUR.frame_region(true, 0)
+	check_eq(BattleSprites.feet(BULBASAUR, true), Vector2(region.size.x / 2.0, region.size.y), "pieds au milieu du bas de la case")
+	# Planche sur plusieurs lignes (Fulguris : beaucoup d'images).
+	var thundurus: PokemonSpecies = load("res://data/pokemon/thundurus.tres")
+	check(thundurus.animation_columns > 0, "Fulguris : planche rangée sur plusieurs lignes")
+	var next_line := thundurus.frame_region(false, thundurus.animation_columns)
+	check_eq(next_line.position, Vector2i(0, thundurus.front_region.size.y), "Fulguris : l'image d'après la dernière colonne passe à la ligne")
+	check(thundurus.battle_sheet.get_width() <= 16384 and thundurus.battle_sheet.get_height() <= 16384, "Fulguris : planche sous la taille maximale d'une texture")
 
 
 # --- Outils --------------------------------------------------------------------------
@@ -108,14 +162,17 @@ func _test_data_is_valid() -> void:
 			continue
 		var species: PokemonSpecies = load("res://data/pokemon/" + file)
 		species_count += 1
-		# Les sprites de combat n'existent encore que pour quelques espèces.
-		var problems := Array(species.validate()).filter(func(p: String) -> bool: return not p.contains("planche"))
-		if not problems.is_empty() or species.abilities.is_empty() or species.icon_sheet == null:
+		if not species.validate().is_empty() or species.abilities.is_empty() or species.icon_sheet == null:
 			invalid.append(file)
 	check_eq(species_count, 649, "649 espèces dans data/pokemon")
-	check(invalid.is_empty(), "toutes les espèces sont valides : %s" % [invalid])
+	check(invalid.is_empty(), "toutes les espèces sont valides, sprites compris : %s" % [invalid])
 	var lyra: TrainerData = load("res://data/trainers/lyra.tres")
 	check(lyra != null and lyra.validate().is_empty(), "dresseuse Lyra valide")
+	var twins: TrainerData = load("res://data/trainers/jumeaux.tres")
+	check(twins != null and twins.validate().is_empty() and twins.format == TrainerData.Format.DOUBLE, "jumeaux valides (combat double)")
+	var raid: TrainerData = load("res://data/trainers/raid_gaspard.tres")
+	check(raid != null and raid.validate().is_empty() and raid.format == TrainerData.Format.RAID and raid.raid != null,
+		"maître de raid valide")
 	var m := CHARMANDER.moves_at_level(8)
 	check_eq(m.size(), 4, "Salamèche niveau 8 connaît quatre attaques (Griffe, Rugissement, Flammèche, Brouillard)")
 	check(EMBER in m, "Salamèche niveau 8 connaît Flammèche")
@@ -617,3 +674,303 @@ func _test_capture() -> void:
 	var message := player.receive_pokemon(target)
 	check(player.party.size() == 6 and player.storage.count() == 1, "équipe pleine : le Pokémon capturé va au PC")
 	check(message.contains("PC"), "message : envoyé au PC")
+
+
+# --- Modes de combat (battle/modes) ---------------------------------------------------
+
+## Joueurs sans réseau ni sauvegarde : leurs données sont données par le test.
+class FakePlayers extends BattlePlayers:
+	var players := {}
+
+	func data(peer: int) -> PlayerData:
+		return players.get(peer)
+
+	func location_of(_peer: int) -> String:
+		return "Test"
+
+
+func _service(parties: Dictionary) -> FakePlayers:
+	var service := FakePlayers.new()
+	for peer: int in parties:
+		var data := PlayerData.new()
+		data.player_name = "J%d" % peer
+		for pokemon in parties[peer]:
+			data.party.append(pokemon)
+		service.players[peer] = data
+	return service
+
+
+func _trainer(team: Array, format: TrainerData.Format, prize := 100) -> TrainerData:
+	var trainer := TrainerData.new()
+	trainer.name = "Test"
+	trainer.title = "Dresseur"
+	trainer.format = format
+	trainer.prize_money = prize
+	for pokemon in team:
+		trainer.team.append(pokemon)
+	return trainer
+
+
+## Combat double : joueur humain (deux places) contre IA aléatoire (deux places).
+func double_battle(mine: Array, theirs: Array, seed := 1) -> BattleEngine:
+	var engine := BattleEngine.new(null, seed)
+	var a: Array[PokemonInstance] = []
+	a.assign(mine)
+	var b: Array[PokemonInstance] = []
+	b.assign(theirs)
+	engine.add_side("Joueur", a, true, null, -1, 2)
+	engine.add_side("Adversaire", b, false, BattleAI.create(&"random"), -1, 2)
+	engine.start()
+	engine.take_events()
+	return engine
+
+
+func slot_action(side: int, slot: int, index: int, target_side := -1, target_slot := -1) -> MoveAction:
+	var a := MoveAction.new(index)
+	a.side = side
+	a.slot = slot
+	a.target_side = target_side
+	a.target_slot = target_slot
+	return a
+
+
+func _test_double_battle() -> void:
+	var engine := double_battle([mon(CHARMANDER, 20, [GROWL, SCRATCH]), mon(CHARMANDER, 20, [GROWL, SCRATCH]), mon(BULBASAUR, 20)],
+		[mon(BULBASAUR, 20, [GROWL]), mon(BULBASAUR, 20, [GROWL])])
+	check(engine.sides[0].active(0) != null and engine.sides[0].active(1) != null, "combat double : deux Pokémon envoyés par camp")
+	check(engine.sides[1].active(1) != null and engine.sides[1].field_positions == ([0, 1] as Array[int]), "places 0 et 1 de l'adversaire")
+	check_eq(engine.pending_places(0), [0, 1] as Array[int], "le joueur choisit pour ses deux places")
+	check_eq(engine.submit_action(slot_action(0, 0, 0)), "", "action de la première place")
+	check(engine.needs_action(0) and engine.turn == 1, "le tour attend la deuxième place")
+	check(engine.submit_action(slot_action(0, 0, 0)) != "", "une seule action par place")
+	var switch := SwitchAction.new(2)
+	switch.side = 0
+	switch.slot = 1
+	check_eq(engine.submit_action(switch), "", "changement de la deuxième place")
+	check_eq(engine.turn, 2, "le tour se résout quand toutes les places ont choisi")
+	check_eq(engine.sides[0].active(1).name, "Bulbizarre", "le Pokémon de réserve est entré à la deuxième place")
+	# Rugissement touche les deux adversaires.
+	check_eq(GROWL.target, MoveData.Target.ALL_OPPONENTS, "Rugissement vise tous les adversaires")
+	engine.take_events()
+	engine.execute_move(engine.sides[0].active(0), 0)
+	var drops := events_of(engine.take_events(), &"stat_change")
+	check_eq(drops.size(), 2, "Rugissement baisse l'Attaque des deux adversaires")
+	# Attaque de zone : x0,75 sur chaque cible quand il y en a plusieurs.
+	var rules := BattleRules.default_rules()
+	var a := BattlePokemon.from_instance(mon(CHARMANDER, 30), 0, 0, rules)
+	var b := BattlePokemon.from_instance(mon(BULBASAUR, 30), 1, 0, rules)
+	var single := DamageCalculator.calculate(_context(a, b, EMBER)).damage
+	var ctx := _context(a, b, EMBER)
+	ctx.add_modifier(&"spread", Targeting.SPREAD_MULTIPLIER)
+	check_eq(DamageCalculator.calculate(ctx).damage, int(floor(single * 0.75)), "attaque de zone : dégâts x0,75")
+	var razor: MoveData = load("res://data/moves/razor_leaf.tres")
+	check(Targeting.is_spread(razor), "Tranch'Herbe est une attaque de zone")
+	var spread := double_battle([mon(BULBASAUR, 30, [razor])], [mon(CHARMANDER, 5, [GROWL]), mon(CHARMANDER, 5, [GROWL])], 4)
+	spread.execute_move(spread.sides[0].active(0), 0)
+	var events := spread.take_events()
+	check_eq(events_of(events, &"move_used")[0]["targets"].size(), 2, "l'attaque annonce ses deux cibles")
+	check_eq(events_of(events, &"hit").size() + events_of(events, &"move_missed").size(), 2, "chaque adversaire est visé")
+
+
+func _test_targeting() -> void:
+	var engine := double_battle([mon(CHARMANDER, 20, [SCRATCH]), mon(CHARMANDER, 20, [SCRATCH])],
+		[mon(BULBASAUR, 20, [GROWL]), mon(BULBASAUR, 20, [GROWL])])
+	var user := engine.sides[0].active(0)
+	var foe_a := engine.sides[1].active(0)
+	var foe_b := engine.sides[1].active(1)
+	check(Targeting.needs_choice(engine, user, SCRATCH), "deux adversaires : le joueur choisit la cible")
+	check_eq(Targeting.resolve(engine, user, SCRATCH, foe_b), [foe_b] as Array[BattlePokemon], "la cible choisie est touchée")
+	foe_b.hp = 0
+	check_eq(Targeting.resolve(engine, user, SCRATCH, foe_b), [foe_a] as Array[BattlePokemon], "cible K.O. : l'attaque est redirigée")
+	check(not Targeting.needs_choice(engine, user, SCRATCH), "un seul adversaire debout : pas de choix")
+	check_eq(Targeting.allies(engine, user), [engine.sides[0].active(1)] as Array[BattlePokemon], "l'allié est connu")
+	var surf: MoveData = load("res://data/moves/surf.tres")
+	foe_b.hp = foe_b.max_hp
+	check_eq(Targeting.resolve(engine, user, surf, null).size(), 3, "Surf touche aussi l'allié")
+	# Simple : rien ne change.
+	var simple := battle([mon(CHARMANDER, 8)], [mon(BULBASAUR, 8)])
+	check(not Targeting.needs_choice(simple, simple.sides[0].active(), SCRATCH), "combat simple : jamais de choix de cible")
+	var a := slot_action(0, 1, 2, 1, 0)
+	var back := BattleAction.from_dict(a.to_dict())
+	check(back.slot == 1 and back.target_side == 1 and back.target_slot == 0, "place et cible transmises par dictionnaire")
+
+
+func _test_double_replacement() -> void:
+	var engine := double_battle([mon(BULBASAUR, 2, [GROWL]), mon(CHARMANDER, 30, [SCRATCH]), mon(CHARMANDER, 8)],
+		[mon(CHARMANDER, 50, [GROWL]), mon(CHARMANDER, 50, [GROWL])])
+	engine.damage(engine.sides[0].active(0), 999, &"move")
+	engine._announce_faints()
+	engine._step_after_turn()
+	check_eq(engine.replacement_places(0), [0] as Array[int], "la place du Pokémon K.O. attend un remplaçant")
+	check(engine.submit_replacement(0, 1, 0) != "", "impossible d'envoyer un Pokémon déjà au combat")
+	check_eq(engine.submit_replacement(0, 2, 0), "", "le remplaçant entre à cette place")
+	check(engine.needs_action(0), "le combat reprend")
+	# Plus de réserve : la place reste vide.
+	engine.damage(engine.sides[0].active(0), 999, &"move")
+	engine._announce_faints()
+	engine._step_after_turn()
+	check(engine.sides[0].active(0) == null and engine.sides[0].active(1) != null, "sans réserve, la place reste vide")
+	check_eq(engine.pending_places(0), [1] as Array[int], "seule la place occupée choisit")
+
+
+func _test_coop_mode() -> void:
+	var a := mon(CHARMANDER, 10, [SCRATCH])
+	var b := mon(CHARMANDER, 10, [SCRATCH])
+	var service := _service({11: [a], 22: [b]})
+	var trainer := _trainer([mon(BULBASAUR, 10, [GROWL]), mon(BULBASAUR, 10, [GROWL])], TrainerData.Format.DOUBLE, 120)
+	check(trainer.validate().is_empty(), "dresseur double valide")
+	check(not _trainer([mon(BULBASAUR, 10)], TrainerData.Format.DOUBLE).validate().is_empty(), "un dresseur double a deux Pokémon")
+	var mode := CoopBattleMode.against_trainer(trainer)
+	check_eq(mode.build(service, [11, 22] as Array[int]), "", "coopération lancée")
+	var engine := mode.engine
+	check_eq(engine.sides.size(), 3, "deux joueurs et un dresseur")
+	check(engine.sides[0].alliance == engine.sides[1].alliance and engine.sides[2].slot_count() == 2, "les deux joueurs sont alliés")
+	check_eq(engine.sides[1].field_positions, [1] as Array[int], "le deuxième joueur occupe la deuxième place")
+	var snap := engine.snapshot(1)
+	check(snap["own_side"] == 1 and snap["pending_places"] == [0], "chaque joueur voit sa place")
+	check(not snap["sides"][0]["team"][0].has("moves"), "un joueur ne voit pas les attaques de son allié")
+	engine.take_events()
+	engine.submit_action(slot_action(0, 0, 0, 2, 0))
+	check(engine.turn == 1 and engine.needs_action(1), "le tour attend l'autre joueur")
+	# Le premier adversaire tombe : chaque joueur gagne l'expérience de son Pokémon.
+	engine.sides[2].active(0).hp = 1
+	engine.sides[2].active(1).hp = 1
+	engine.submit_action(slot_action(1, 0, 0, 2, 1))
+	var gains := events_of(engine.take_events(), &"exp_gain")
+	var sides_paid := {}
+	for gain in gains:
+		sides_paid[gain["pokemon"]["side"]] = gain["amount"]
+	check(sides_paid.size() == 2 and sides_paid[0] == sides_paid[1], "chaque joueur gagne toute son expérience (%s)" % [sides_paid])
+	check_eq(engine.outcome, BattleEngine.Outcome.WIN, "victoire en coopération")
+	mode.conclude(service)
+	check(service.players[11].money == 120 and service.players[22].money == 120, "chacun reçoit la récompense")
+
+
+func _test_hand_over() -> void:
+	var service := _service({11: [mon(CHARMANDER, 10, [SCRATCH])], 22: [mon(CHARMANDER, 10, [SCRATCH])]})
+	var mode := CoopBattleMode.against_trainer(_trainer([mon(BULBASAUR, 10, [GROWL]), mon(BULBASAUR, 10, [GROWL])],
+		TrainerData.Format.DOUBLE))
+	mode.build(service, [11, 22] as Array[int])
+	mode.engine.submit_action(slot_action(0, 0, 0))
+	mode.on_peer_left(service, 22)
+	check(not mode.engine.sides[1].is_human and mode.engine.sides[1].ai != null, "l'IA prend la place du joueur parti")
+	check_eq(mode.engine.turn, 2, "le tour se résout sans attendre le joueur parti")
+	check(not mode.side_of.has(22), "le joueur parti n'est plus dans le combat")
+
+
+func _test_raid_mode() -> void:
+	var players := {}
+	for peer in [1, 2, 3]:
+		players[peer] = [mon(CHARMANDER, 12, [SCRATCH])]
+	var service := _service(players)
+	var trainer := _trainer([mon(BULBASAUR, 15, [GROWL]), mon(BULBASAUR, 15, [GROWL])], TrainerData.Format.RAID, 50)
+	var mode := RaidBattleMode.against_trainer(trainer)
+	check(mode.build(service, [1] as Array[int]) != "", "un raid ne se joue pas seul")
+	mode = RaidBattleMode.against_trainer(trainer)
+	check_eq(mode.build(service, [1, 2, 3] as Array[int]), "", "raid à trois joueurs")
+	var engine := mode.engine
+	var boss := engine.sides[3]
+	var base_hp := BattlePokemon.from_instance(trainer.team[0], 0, 0, engine.rules).max_hp
+	check_eq(boss.active().max_hp, int(round(base_hp * 3.5)), "PV du boss x3,5 à trois joueurs")
+	check(boss.is_boss and boss.slot_count() == 1, "le boss est seul sur le terrain")
+	check_eq(engine.extra_actions.get(3, 0), 1, "une action de plus par tour")
+	check_eq(boss.active().min_stage, -2, "le boss résiste aux baisses de statistiques")
+	engine.change_stage(boss.active(), Stat.ATTACK, -6, false)
+	check_eq(boss.active().stages[Stat.ATTACK], -2, "Attaque du boss bloquée à -2")
+	var events := engine.take_events()
+	check_eq(events_of(events, &"raid_wave").size(), 1, "première vague annoncée")
+	# Un joueur éliminé : les autres continuent.
+	engine.damage(engine.sides[0].active(), 999, &"move")
+	engine._announce_faints()
+	events = engine.take_events()
+	check_eq(events_of(events, &"side_defeated").size(), 1, "le joueur sans Pokémon est éliminé")
+	check(engine.phase != BattleEngine.Phase.FINISHED, "le raid continue avec les autres")
+	# Première vague battue : le Pokémon suivant arrive, renforcé.
+	boss.active().hp = 1
+	for peer in [2, 3]:
+		engine.submit_action(slot_action(peer - 1, 0, 0))
+	events = engine.take_events()
+	var waves := events_of(events, &"raid_wave")
+	check(not waves.is_empty() and waves[-1]["index"] == 2, "deuxième vague")
+	check_eq(boss.active().max_hp, int(round(base_hp * 3.5)), "le Pokémon suivant est renforcé aussi")
+	# Tous éliminés : défaite.
+	for side in [1, 2]:
+		engine.damage(engine.sides[side].active(), 999, &"move")
+	engine._announce_faints()
+	engine._check_battle_over()
+	check_eq(engine.outcome, BattleEngine.Outcome.LOSS, "raid perdu quand tous les joueurs sont éliminés")
+	check_eq(engine.outcome_for(3), BattleEngine.Outcome.WIN, "victoire du point de vue du boss")
+
+
+func _test_pvp_mode() -> void:
+	var parties := {}
+	for peer in [1, 2, 3, 4]:
+		var pokemon := mon(CHARMANDER, 10, [SCRATCH])
+		pokemon.current_hp = 5
+		parties[peer] = [pokemon]
+	var service := _service(parties)
+	var mode := PvpBattleMode.create(PvpBattleMode.Format.TAG)
+	check_eq(mode.build(service, [1, 2, 3, 4] as Array[int]), "", "2 contre 2 entre joueurs")
+	var engine := mode.engine
+	var alliances := engine.sides.map(func(s: BattleSide) -> int: return s.alliance)
+	check_eq(alliances, [0, 0, 1, 1], "deux équipes de deux")
+	check(engine.sides.all(func(s: BattleSide) -> bool: return s.is_human), "tous les camps sont des joueurs")
+	check_eq(engine.sides[0].active().hp, engine.sides[0].active().max_hp, "on se bat avec des copies soignées")
+	check(not engine.award_experience and engine.can_forfeit, "pas d'expérience, abandon possible")
+	var item := ItemAction.new(&"potion", 0)
+	item.side = 0
+	check(engine.submit_action(item) != "", "pas d'objets entre joueurs")
+	engine.damage(engine.sides[2].active(), 999, &"move")
+	engine._announce_faints()
+	check(engine.phase != BattleEngine.Phase.FINISHED, "un joueur K.O., son allié continue")
+	var forfeit := RunAction.new()
+	forfeit.side = 3
+	forfeit.slot = 0
+	check_eq(engine.submit_action(forfeit), "", "abandon accepté")
+	for side in [0, 1]:
+		engine.submit_action(slot_action(side, 0, 0))
+	check_eq(engine.phase, BattleEngine.Phase.FINISHED, "l'abandon termine le combat")
+	check(engine.outcome_for(0) == BattleEngine.Outcome.WIN and engine.outcome_for(3) == BattleEngine.Outcome.LOSS,
+		"l'équipe qui abandonne perd")
+	check_eq(parties[3][0].current_hp, 5, "l'équipe du joueur n'a pas changé")
+	mode.conclude(service)
+	# Simple et double : un joueur contre un autre.
+	service = _service({1: [mon(CHARMANDER, 10), mon(CHARMANDER, 10)], 2: [mon(BULBASAUR, 10), mon(BULBASAUR, 10)]})
+	mode = PvpBattleMode.create(PvpBattleMode.Format.DOUBLE)
+	check_eq(mode.build(service, [1, 2] as Array[int]), "", "double entre joueurs")
+	check(mode.engine.sides[0].slot_count() == 2 and mode.engine.sides[1].slot_count() == 2, "deux Pokémon chacun")
+	check_eq(mode.layout(), &"double", "disposition double")
+
+
+func _test_solo_modes() -> void:
+	var service := _service({7: [mon(CHARMANDER, 10, [SCRATCH]), mon(CHARMANDER, 10, [SCRATCH])]})
+	var mode := DoubleBattleMode.against_trainer(_trainer([mon(BULBASAUR, 5), mon(BULBASAUR, 5)], TrainerData.Format.DOUBLE))
+	check_eq(mode.build(service, [7] as Array[int]), "", "combat double solo")
+	check(mode.engine.sides[0].slot_count() == 2 and mode.engine.sides[0].is_human, "le joueur dirige deux places")
+	# Un seul Pokémon en forme : une seule place.
+	var tired := mon(CHARMANDER, 10)
+	tired.current_hp = 0
+	service = _service({7: [mon(CHARMANDER, 10), tired]})
+	mode = DoubleBattleMode.against_trainer(_trainer([mon(BULBASAUR, 5), mon(BULBASAUR, 5)], TrainerData.Format.DOUBLE))
+	mode.build(service, [7] as Array[int])
+	check_eq(mode.engine.sides[0].slot_count(), 1, "un seul Pokémon en forme : une seule place")
+	service = _service({7: [mon(CHARMANDER, 10)]})
+	var wild := SingleBattleMode.against_wild(mon(BULBASAUR, 3), 4)
+	check_eq(wild.build(service, [7] as Array[int]), "", "combat sauvage")
+	check(wild.engine.is_wild and wild.engine.can_run and wild.engine.sides[0].balls_left == 4, "fuite et Balls permises")
+
+
+func _test_battle_text_views() -> void:
+	var sides := [{"name": "Léa", "alliance": 0, "actives": [0]}, {"name": "Tom", "alliance": 0, "actives": [0]},
+		{"name": "Dresseur Test", "alliance": 1, "actives": [0, 1]}]
+	var used := {"type": &"move_used", "move_name": "Griffe", "pokemon": {"side": 1, "name": "Salamèche"}}
+	check_eq(BattleText.messages(used, 0, sides)[0], "Salamèche de Tom utilise Griffe !", "le Pokémon d'un allié est nommé avec son dresseur")
+	used["pokemon"] = {"side": 2, "name": "Bulbizarre"}
+	check_eq(BattleText.messages(used, 0, sides)[0], "Bulbizarre ennemi utilise Griffe !", "le Pokémon adverse est « ennemi »")
+	check_eq(BattleText.messages(used, 2, sides)[0], "Bulbizarre utilise Griffe !", "vu par l'autre camp")
+	var start := {"type": &"battle_start", "wild": false}
+	check_eq(BattleText.messages(start, 0, sides)[0], "Dresseur Test veut se battre !", "annonce du dresseur")
+	check_eq(BattleText.messages(start, 2, sides)[0], "Léa et Tom veulent se battre !", "vu du dresseur")
+	var exp := {"type": &"exp_gain", "amount": 10, "pokemon": {"side": 1, "name": "Salamèche"}}
+	check(BattleText.messages(exp, 0, sides).is_empty(), "l'expérience d'un allié ne s'affiche pas")
+	check_eq(BattleText.messages(start, 0, ["Joueur", "Lyra"])[0], "Lyra veut se battre !", "combat simple : noms seuls")

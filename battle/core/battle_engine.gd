@@ -15,6 +15,13 @@ extends RefCounted
 ## que le joueur choisisse l'attaque à oublier, ou de ne pas l'apprendre
 ## (submit_move_choice). Celles proposées après la fin du combat (dernier K.O.,
 ## évolution) se choisissent de même, le combat étant FINISHED.
+##
+## Formats : chaque camp (BattleSide) a une alliance et une ou plusieurs places sur le
+## terrain. Combat simple : deux camps d'une place. Combat double : deux places par
+## alliance (un camp de deux places, ou deux joueurs d'une place). Raid : plusieurs
+## joueurs contre un boss. Les règles propres à chaque mode (récompenses, boss...)
+## vivent dans battle/modes/ ; le moteur ne connaît que les camps, places et alliances.
+## Les actions d'un camp humain se choisissent place par place (BattleAction.slot).
 
 enum Phase {NOT_STARTED, AWAITING_ACTIONS, AWAITING_REPLACEMENT, FINISHED, AWAITING_MOVE_CHOICE}
 enum Outcome {NONE, WIN, LOSS, ESCAPED, CANCELLED, CAUGHT}
@@ -29,11 +36,22 @@ var rng := RandomNumberGenerator.new()
 var sides: Array[BattleSide] = []
 var phase: Phase = Phase.NOT_STARTED
 var turn := 0
-## Résultat pour le camp 0 (le joueur) : victoire, défaite, fuite, annulé.
+## Résultat pour l'alliance 0 (le joueur) : victoire, défaite, fuite, annulé. Pour un
+## autre camp, voir outcome_for().
 var outcome: Outcome = Outcome.NONE
+## Alliance qui a gagné (-1 : pas encore, ou combat sans vainqueur).
+var winner_alliance := -1
 ## Combat contre un Pokémon sauvage, fuite permise.
 var is_wild := false
 var can_run := false
+## Combat entre joueurs : le bouton Fuite sert à abandonner.
+var can_forfeit := false
+var can_use_items := true
+## Faux pour les combats sans conséquence (entre joueurs) : pas d'expérience.
+var award_experience := true
+## Actions supplémentaires par tour : index de camp -> nombre (boss de raid). Elles se
+## jouent après les actions du tour, chacune contre une cible au hasard.
+var extra_actions := {}
 var struggle_move: MoveData
 ## Pokémon sauvage capturé (son PokemonInstance), ou null.
 var caught: PokemonInstance
@@ -44,10 +62,10 @@ var leveled_up: Array[PokemonInstance] = []
 var turn_steps: Array[Callable] = []
 
 var _events: Array[Dictionary] = []
-var _pending := {}  # index de camp -> BattleAction
-var _awaiting_replacement: Array[int] = []
-## Attaques à proposer au joueur : {"source": PokemonInstance, "battler": BattlePokemon
-## (null après le combat), "move": MoveData}. La première est celle en cours de choix.
+var _pending := {}  # Vector2i(camp, place) -> BattleAction
+var _awaiting_replacement: Array[Vector2i] = []  # (camp, place)
+## Attaques à proposer : {"source": PokemonInstance, "battler": BattlePokemon (null après
+## le combat), "move": MoveData, "side": camp du joueur}. La première est en cours de choix.
 var _move_offers: Array[Dictionary] = []
 var _offers_open := false
 var _after_offers := Callable()
@@ -62,14 +80,16 @@ func _init(p_rules: BattleRules = null, seed := -1) -> void:
 	struggle_move = load(STRUGGLE_PATH)
 	if struggle_move == null:
 		push_error("BattleEngine : attaque Lutte introuvable (%s)" % STRUGGLE_PATH)
-	turn_steps = [_step_turn_start, _step_actions, _step_end_of_turn, _step_after_turn]
+	turn_steps = [_step_turn_start, _step_actions, _step_extra_actions, _step_end_of_turn, _step_after_turn]
 
 
 # --- Mise en place -------------------------------------------------------------------
 
 ## Ajoute un camp ; ses Pokémon sont copiés depuis `team`. Renvoie le camp, ou null si
-## l'équipe est invalide (erreur explicite).
-func add_side(side_name: String, team: Array[PokemonInstance], is_human: bool, ai: BattleAI = null) -> BattleSide:
+## l'équipe est invalide (erreur explicite). `alliance` : -1 pour une alliance à lui seul
+## (combat simple) ; `places` : nombre de Pokémon qu'il a au combat en même temps.
+func add_side(side_name: String, team: Array[PokemonInstance], is_human: bool, ai: BattleAI = null,
+		alliance := -1, places := 1) -> BattleSide:
 	if team.is_empty():
 		push_error("BattleEngine : l'équipe de « %s » est vide" % side_name)
 		return null
@@ -81,6 +101,16 @@ func add_side(side_name: String, team: Array[PokemonInstance], is_human: bool, a
 	side.name = side_name
 	side.is_human = is_human
 	side.ai = ai
+	side.alliance = alliance if alliance >= 0 else sides.size()
+	var first_position := 0
+	for other in sides:
+		if other.alliance == side.alliance:
+			first_position += other.slot_count()
+	side.active_slots.clear()
+	side.field_positions.clear()
+	for i in maxi(1, places):
+		side.active_slots.append(-1)
+		side.field_positions.append(first_position + i)
 	for i in team.size():
 		var pokemon := BattlePokemon.from_instance(team[i], side.index, i, rules)
 		if pokemon == null:
@@ -99,54 +129,103 @@ func add_side(side_name: String, team: Array[PokemonInstance], is_human: bool, a
 
 
 func start() -> void:
-	if sides.size() != 2:
-		push_error("BattleEngine.start : il faut deux camps (%d)" % sides.size())
+	if _alliances(false).size() < 2:
+		push_error("BattleEngine.start : il faut au moins deux alliances (%d camps)" % sides.size())
 		return
-	emit(&"battle_start", {"wild": is_wild, "sides": sides.map(func(s: BattleSide) -> String: return s.name)})
-	# L'adversaire d'abord, comme dans les jeux : le joueur envoie son Pokémon ensuite.
-	for i in [1, 0]:
-		_send_out(sides[i], sides[i].first_usable_index())
+	emit(&"battle_start", {"wild": is_wild, "sides": sides.map(func(s: BattleSide) -> String: return s.name),
+		"alliances": sides.map(func(s: BattleSide) -> int: return s.alliance)})
+	# L'adversaire d'abord, comme dans les jeux : le joueur envoie ses Pokémon ensuite.
+	var order: Array[BattleSide] = []
+	for side in sides:
+		if side.alliance != 0:
+			order.append(side)
+	for side in sides:
+		if side.alliance == 0:
+			order.append(side)
+	for side in order:
+		for slot in side.slot_count():
+			var index := side.first_usable_index()
+			if index < 0:
+				break
+			_send_out(side, index, slot)
 	turn = 1
 	_begin_choice()
 
 
 # --- Interface avec les joueurs ------------------------------------------------------
 
-## Vrai si ce camp doit choisir une action maintenant.
+## Vrai si ce camp doit choisir une action maintenant (pour au moins une de ses places).
 func needs_action(side_index: int) -> bool:
-	return phase == Phase.AWAITING_ACTIONS and sides[side_index].is_human and not _pending.has(side_index)
+	return not pending_places(side_index).is_empty()
+
+
+## Places de ce camp humain qui attendent encore une action ce tour-ci.
+func pending_places(side_index: int) -> Array[int]:
+	var places: Array[int] = []
+	if phase != Phase.AWAITING_ACTIONS or side_index < 0 or side_index >= sides.size():
+		return places
+	var side := sides[side_index]
+	if not side.is_human:
+		return places
+	for slot in side.slot_count():
+		var pokemon := side.active(slot)
+		if pokemon != null and not pokemon.is_fainted() and not _pending.has(Vector2i(side_index, slot)):
+			places.append(slot)
+	return places
 
 
 ## Vrai si ce camp doit choisir un Pokémon à envoyer après un K.O.
 func needs_replacement(side_index: int) -> bool:
-	return phase == Phase.AWAITING_REPLACEMENT and side_index in _awaiting_replacement
+	return not replacement_places(side_index).is_empty()
 
 
-## Enregistre l'action d'un camp humain. Renvoie la raison du refus, ou "" si acceptée.
-## Le tour se résout dès que tous les camps humains ont choisi.
+## Places de ce camp à remplir après un K.O.
+func replacement_places(side_index: int) -> Array[int]:
+	var places: Array[int] = []
+	if phase != Phase.AWAITING_REPLACEMENT:
+		return places
+	for key in _awaiting_replacement:
+		if key.x == side_index:
+			places.append(key.y)
+	return places
+
+
+## Enregistre l'action d'un camp humain pour une de ses places. Renvoie la raison du
+## refus, ou "" si acceptée. Le tour se résout dès que tous les camps humains ont choisi.
 func submit_action(action: BattleAction) -> String:
 	if action == null:
 		return "Action invalide."
-	if action.side < 0 or action.side >= sides.size() or not needs_action(action.side):
+	if action.side < 0 or action.side >= sides.size() or not action.slot in pending_places(action.side):
 		return "Ce n'est pas le moment de choisir une action."
 	var reason := action.validate(self)
 	if not reason.is_empty():
 		return reason
-	_pending[action.side] = action
+	if action is SwitchAction:
+		for key: Vector2i in _pending:
+			var other: BattleAction = _pending[key]
+			if key.x == action.side and other is SwitchAction and other.team_index == action.team_index:
+				return "Ce Pokémon va déjà être envoyé."
+	_pending[Vector2i(action.side, action.slot)] = action
 	if _all_humans_ready():
 		_resolve_turn()
 	return ""
 
 
-## Envoie un Pokémon après un K.O. Renvoie la raison du refus, ou "".
-func submit_replacement(side_index: int, team_index: int) -> String:
-	if not needs_replacement(side_index):
+## Envoie un Pokémon après un K.O. Renvoie la raison du refus, ou "". `slot` : la place à
+## remplir (-1 : la première qui attend).
+func submit_replacement(side_index: int, team_index: int, slot := -1) -> String:
+	var places := replacement_places(side_index)
+	if places.is_empty():
 		return "Ce n'est pas le moment de changer de Pokémon."
+	if slot < 0:
+		slot = places[0]
+	if not slot in places:
+		return "Cette place n'attend pas de Pokémon."
 	var side := sides[side_index]
 	if not team_index in side.available_reserves():
 		return "Ce Pokémon ne peut pas se battre."
-	_send_out(side, team_index)
-	_awaiting_replacement.erase(side_index)
+	_send_out(side, team_index, slot)
+	_awaiting_replacement.erase(Vector2i(side_index, slot))
 	if _awaiting_replacement.is_empty():
 		turn += 1
 		_begin_choice()
@@ -155,7 +234,7 @@ func submit_replacement(side_index: int, team_index: int) -> String:
 
 ## Vrai si le joueur de ce camp doit choisir l'attaque à oublier.
 func needs_move_choice(side_index: int) -> bool:
-	return _offers_open and side_index == 0 and not _move_offers.is_empty()
+	return _offers_open and not _move_offers.is_empty() and int(_move_offers[0].get("side", 0)) == side_index
 
 
 ## Vrai s'il reste des attaques à proposer (le combat ne peut pas être refermé).
@@ -163,11 +242,20 @@ func has_move_offers() -> bool:
 	return not _move_offers.is_empty()
 
 
+## Vrai s'il reste des attaques à proposer au joueur de ce camp.
+func has_move_offers_for(side_index: int) -> bool:
+	for offer in _move_offers:
+		if int(offer.get("side", 0)) == side_index:
+			return true
+	return false
+
+
 ## Met de côté une attaque que ce Pokémon du joueur ne peut pas apprendre faute de place.
-## `battler` : son double en combat, à tenir à jour (null après le combat).
-func offer_move(source: PokemonInstance, move: MoveData, battler: BattlePokemon = null) -> void:
+## `battler` : son double en combat, à tenir à jour (null après le combat) ; `side` : le
+## camp du joueur à qui la proposer.
+func offer_move(source: PokemonInstance, move: MoveData, battler: BattlePokemon = null, side := 0) -> void:
 	if source != null and move != null and not move in source.moves:
-		_move_offers.append({"source": source, "battler": battler, "move": move})
+		_move_offers.append({"source": source, "battler": battler, "move": move, "side": side})
 
 
 ## Après la fin du combat : propose les attaques mises de côté (dernier K.O., évolution).
@@ -188,14 +276,14 @@ func submit_move_choice(side_index: int, forget_index: int) -> String:
 		return "Cette attaque n'existe pas."
 	var who := source.display_name()
 	if forget_index < 0:
-		emit(&"move_declined", {"name": who, "move_name": move.name})
+		emit(&"move_declined", {"name": who, "move_name": move.name, "to_side": side_index})
 	else:
 		var forgotten := source.replace_move(forget_index, move)
 		var battler: BattlePokemon = offer["battler"]
 		if battler != null and phase != Phase.FINISHED:
 			battler.moves[forget_index] = move
 			battler.pp[forget_index] = move.pp
-		emit(&"move_replaced", {"name": who, "old_move_name": forgotten.name, "move_name": move.name})
+		emit(&"move_replaced", {"name": who, "old_move_name": forgotten.name, "move_name": move.name, "to_side": side_index})
 	_move_offers.pop_front()
 	if _present_offer():
 		return ""
@@ -205,6 +293,55 @@ func submit_move_choice(side_index: int, forget_index: int) -> String:
 		_after_offers = Callable()
 		resume.call()
 	return ""
+
+
+## Le camp abandonne (combat entre joueurs) : son alliance perd.
+func forfeit(side_index: int) -> void:
+	if phase == Phase.FINISHED:
+		return
+	var side := sides[side_index]
+	emit(&"forfeit", {"side": side_index, "side_name": side.name})
+	for alliance in _alliances(false):
+		if alliance != side.alliance:
+			winner_alliance = alliance
+			break
+	_finish(Outcome.LOSS if side.alliance == 0 else Outcome.WIN)
+
+
+## Un joueur part : l'IA joue à sa place jusqu'à la fin du combat (coopération, raid).
+func hand_over_to_ai(side_index: int, ai: BattleAI) -> void:
+	var side := sides[side_index]
+	if not side.is_human or ai == null:
+		return
+	side.is_human = false
+	side.peer_id = 0
+	side.ai = ai
+	_move_offers = _move_offers.filter(func(offer: Dictionary) -> bool: return int(offer.get("side", 0)) != side_index)
+	match phase:
+		Phase.AWAITING_ACTIONS:
+			if _all_humans_ready():
+				_resolve_turn()
+		Phase.AWAITING_REPLACEMENT:
+			for slot in replacement_places(side_index):
+				_send_out(side, ai.choose_replacement(self, side), slot)
+				_awaiting_replacement.erase(Vector2i(side_index, slot))
+			if _awaiting_replacement.is_empty():
+				turn += 1
+				_begin_choice()
+		Phase.AWAITING_MOVE_CHOICE:
+			if not _present_offer():
+				_offers_open = false
+				var resume := _after_offers
+				_after_offers = Callable()
+				if resume.is_valid():
+					resume.call()
+
+
+## Résultat du combat pour un camp (victoire ou défaite selon son alliance).
+func outcome_for(side_index: int) -> Outcome:
+	if outcome in [Outcome.WIN, Outcome.LOSS] and side_index >= 0 and side_index < sides.size():
+		return Outcome.WIN if sides[side_index].alliance == winner_alliance else Outcome.LOSS
+	return outcome
 
 
 ## Interrompt le combat (un joueur quitte la partie...).
@@ -222,12 +359,14 @@ func take_events() -> Array[Dictionary]:
 	return taken
 
 
-## Tout ce que l'interface d'un camp doit savoir : les deux camps, ses attaques et son
-## sac. Seules des données simples (envoyables par le réseau).
+## Tout ce que l'interface d'un camp doit savoir : tous les camps et leurs places, ses
+## attaques et son sac. Seules des données simples (envoyables par le réseau).
 func snapshot(side_index: int) -> Dictionary:
 	var data := {
-		"turn": turn, "phase": phase, "can_run": can_run, "wild": is_wild,
-		"needs_action": needs_action(side_index), "needs_replacement": needs_replacement(side_index),
+		"turn": turn, "phase": phase, "can_run": can_run, "can_forfeit": can_forfeit,
+		"can_use_items": can_use_items, "wild": is_wild, "own_side": side_index,
+		"needs_action": needs_action(side_index), "pending_places": pending_places(side_index),
+		"needs_replacement": needs_replacement(side_index), "replacement_places": replacement_places(side_index),
 		"needs_move_choice": needs_move_choice(side_index),
 		"sides": [], "bag": [],
 	}
@@ -237,7 +376,9 @@ func snapshot(side_index: int) -> Dictionary:
 		var team := []
 		for pokemon in side.team:
 			team.append(_pokemon_info(pokemon, side.index == side_index))
-		data["sides"].append({"name": side.name, "active": side.active_index, "team": team})
+		data["sides"].append({"name": side.name, "active": side.active_index, "actives": side.active_slots.duplicate(),
+			"positions": side.field_positions.duplicate(), "alliance": side.alliance, "human": side.is_human,
+			"team": team})
 	var own := sides[side_index]
 	data["balls_left"] = own.balls_left
 	if own.bag != null:
@@ -257,15 +398,23 @@ func _begin_choice() -> void:
 
 func _all_humans_ready() -> bool:
 	for side in sides:
-		if side.is_human and not _pending.has(side.index):
+		if not pending_places(side.index).is_empty():
 			return false
 	return true
 
 
 func _resolve_turn() -> void:
 	for side in sides:
-		if not side.is_human:
-			_pending[side.index] = side.ai.choose_action(self, side)
+		if side.is_human:
+			continue
+		for slot in side.slot_count():
+			var pokemon := side.active(slot)
+			if pokemon == null or pokemon.is_fainted():
+				continue
+			var action := side.ai.choose_action(self, side, slot)
+			action.side = side.index
+			action.slot = slot
+			_pending[Vector2i(side.index, slot)] = action
 	for step in turn_steps:
 		if phase == Phase.FINISHED:
 			return
@@ -285,7 +434,7 @@ func _step_actions() -> void:
 	for action in ActionOrder.sort(actions, self):
 		if phase == Phase.FINISHED:
 			return
-		var actor := sides[action.side].active()
+		var actor := action.actor(self)
 		# Un Pokémon mis K.O. plus tôt dans le tour n'attaque pas.
 		if action.kind == BattleAction.Kind.MOVE and (actor == null or actor.is_fainted()):
 			continue
@@ -293,6 +442,13 @@ func _step_actions() -> void:
 		_announce_faints()
 		if _check_battle_over():
 			return
+
+
+func _step_extra_actions() -> void:
+	for side_index: int in extra_actions:
+		for i in int(extra_actions[side_index]):
+			for slot in sides[side_index].slot_count():
+				perform_ai_action(side_index, slot, true)
 
 
 func _step_end_of_turn() -> void:
@@ -315,27 +471,35 @@ func _step_after_turn() -> void:
 		return
 	_awaiting_replacement.clear()
 	for side in sides:
-		var active := side.active()
-		if active != null and active.is_fainted():
+		var reserves := side.available_reserves().size()
+		for slot in side.slot_count():
+			var active := side.active(slot)
+			if active == null or not active.is_fainted():
+				continue
+			if reserves <= 0:
+				# Plus personne à envoyer : la place reste vide (combat double).
+				active.slot = -1
+				side.active_slots[slot] = -1
+				continue
+			reserves -= 1
 			if side.is_human:
-				_awaiting_replacement.append(side.index)
+				_awaiting_replacement.append(Vector2i(side.index, slot))
 			else:
-				_send_out(side, side.ai.choose_replacement(self, side))
+				_send_out(side, side.ai.choose_replacement(self, side), slot)
 	if _awaiting_replacement.is_empty():
 		turn += 1
 		_begin_choice()
 	else:
 		phase = Phase.AWAITING_REPLACEMENT
-		for index in _awaiting_replacement:
-			emit(&"choose_replacement", {"side": index})
+		for key in _awaiting_replacement:
+			emit(&"choose_replacement", {"side": key.x, "place": key.y})
 
 
 ## Pokémon actifs, du plus rapide au plus lent (ordre des effets de début et fin de tour).
 func _active_by_speed() -> Array[BattlePokemon]:
 	var active: Array[BattlePokemon] = []
 	for side in sides:
-		if side.active() != null and not side.active().is_fainted():
-			active.append(side.active())
+		active.append_array(side.actives())
 	active.sort_custom(func(a: BattlePokemon, b: BattlePokemon) -> bool:
 		return a.effective_stat(Stat.SPEED, rules) > b.effective_stat(Stat.SPEED, rules))
 	return active
@@ -343,27 +507,47 @@ func _active_by_speed() -> Array[BattlePokemon]:
 
 # --- Actions -------------------------------------------------------------------------
 
-## Exécute une attaque (appelé par MoveAction).
-func execute_move(user: BattlePokemon, move_index: int) -> void:
+## Exécute une attaque (appelé par MoveAction). `target_side` / `target_slot` : la cible
+## choisie (-1 : automatique, voir Targeting).
+func execute_move(user: BattlePokemon, move_index: int, target_side := -1, target_slot := -1) -> void:
 	var move: MoveData = struggle_move if move_index == MoveAction.STRUGGLE else user.moves[move_index]
 	for condition in user.conditions():
 		if not condition.before_move(self, user, move):
 			return
 	if move_index != MoveAction.STRUGGLE:
 		user.pp[move_index] -= 1
+	var chosen: BattlePokemon = null
+	if target_side >= 0 and target_side < sides.size():
+		chosen = sides[target_side].active(target_slot)
+	var targets := Targeting.resolve(self, user, move, chosen)
 	emit(&"move_used", {"pokemon": ref(user), "move": String(move.id), "move_name": move.name,
 		"type": move.type, "category": move.category, "contact": move.makes_contact,
-		"animation": String(move.animation)})
-	var target := user if move.target == MoveData.Target.USER else opponent_active(user)
-	if target == null or target.is_fainted():
+		"animation": String(move.animation), "targets": targets.map(func(t: BattlePokemon) -> Dictionary: return ref(t))})
+	if targets.is_empty():
 		emit(&"move_failed", {"pokemon": ref(user), "reason": "no_target"})
 		return
+	var spread := targets.size() > 1 and Targeting.is_spread(move)
+	var user_effects_done := false
+	for target in targets:
+		if user.is_fainted() or phase == Phase.FINISHED:
+			return
+		if target.is_fainted():
+			continue
+		if _hit(user, target, move, spread, user_effects_done):
+			user_effects_done = true
+
+
+## Une attaque sur une de ses cibles. Vrai si elle l'a touchée (les effets du lanceur
+## ne s'appliquent qu'une fois par attaque).
+func _hit(user: BattlePokemon, target: BattlePokemon, move: MoveData, spread: bool, skip_user_effects: bool) -> bool:
 	if target != user and not _accuracy_hits(user, target, move):
 		emit(&"move_missed", {"pokemon": ref(user), "target": ref(target)})
-		return
+		return false
 	var damage := 0
 	if move.is_damaging():
 		var context := DamageCalculator.make_context(rules, rng, user, target, move)
+		if spread:
+			context.add_modifier(&"spread", Targeting.SPREAD_MULTIPLIER)
 		if move == struggle_move:
 			# Lutte n'a pas de type : ni efficacité, ni bonus de même type.
 			context.effectiveness = 1.0
@@ -371,7 +555,7 @@ func execute_move(user: BattlePokemon, move_index: int) -> void:
 		var result := DamageCalculator.calculate(context)
 		if result.is_immune():
 			emit(&"no_effect", {"target": ref(target)})
-			return
+			return false
 		damage = mini(result.damage, target.hp)
 		emit(&"hit", {"target": ref(target), "move": String(move.id), "effectiveness": result.effectiveness})
 		self.damage(target, result.damage, &"move")
@@ -384,19 +568,47 @@ func execute_move(user: BattlePokemon, move_index: int) -> void:
 	elif move.effects.is_empty():
 		emit(&"move_failed", {"pokemon": ref(user), "reason": "no_effect"})
 	for effect in move.effects:
+		if skip_user_effects and effect.who == MoveEffect.Who.USER:
+			continue
 		effect.apply(self, user, target, move, damage)
+	return true
 
 
-func switch_pokemon(side_index: int, team_index: int) -> void:
+func switch_pokemon(side_index: int, team_index: int, slot := 0) -> void:
 	var side := sides[side_index]
-	var leaving := side.active()
+	var leaving := side.active(slot)
 	if leaving != null:
 		for condition in leaving.conditions():
 			condition.on_switch_out(self, leaving)
 		leaving.volatiles.clear()
 		leaving.reset_stages()
 		emit(&"withdraw", {"pokemon": ref(leaving)})
-	_send_out(side, team_index)
+		leaving.slot = -1
+	_send_out(side, team_index, slot)
+
+
+## Fait jouer une action de plus à l'IA d'une place (actions supplémentaires d'un boss
+## de raid). Sans effet si le combat est fini ou si la place est vide. `random_target` :
+## une attaque à cible choisie vise un adversaire au hasard.
+func perform_ai_action(side_index: int, slot := 0, random_target := false) -> void:
+	var side := sides[side_index]
+	var actor := side.active(slot)
+	if phase == Phase.FINISHED or side.ai == null or actor == null or actor.is_fainted():
+		return
+	var action := side.ai.choose_action(self, side, slot)
+	if action == null or action.kind != BattleAction.Kind.MOVE:
+		return
+	action.side = side_index
+	action.slot = slot
+	if random_target:
+		var foes := Targeting.opponents(self, actor)
+		if not foes.is_empty():
+			var target := foes[rng.randi_range(0, foes.size() - 1)]
+			action.target_side = target.side
+			action.target_slot = target.slot
+	action.execute(self)
+	_announce_faints()
+	_check_battle_over()
 
 
 func use_item(side_index: int, item: ItemData, team_index: int) -> void:
@@ -417,7 +629,7 @@ func use_item(side_index: int, item: ItemData, team_index: int) -> void:
 ## secousse réussie le retient un peu plus ; après trois, il est capturé.
 func throw_ball(side_index: int, ball: BallItem) -> void:
 	var side := sides[side_index]
-	var target := opponent_active(side.active())
+	var target := _first_opponent(side)
 	if not side.bag.remove(ball):
 		push_error("BattleEngine : %s introuvable dans le sac" % ball.id)
 		return
@@ -451,7 +663,8 @@ func capture_shakes(target: BattlePokemon, modifier: float) -> int:
 func try_run(side_index: int) -> void:
 	var side := sides[side_index]
 	var mine := side.active().effective_stat(Stat.SPEED, rules)
-	var theirs := maxi(1, opponent_active(side.active()).effective_stat(Stat.SPEED, rules))
+	var foe := _first_opponent(side)
+	var theirs := maxi(1, foe.effective_stat(Stat.SPEED, rules)) if foe != null else 1
 	side.run_attempts += 1
 	var odds := (mine * 128 / theirs + 30 * side.run_attempts) % 256
 	if mine >= theirs or rng.randi_range(0, 255) < odds:
@@ -469,16 +682,22 @@ func emit(type: StringName, data := {}) -> void:
 	_events.append(event)
 
 
-## Référence à un Pokémon dans un évènement : camp, place dans l'équipe et nom.
+## Référence à un Pokémon dans un évènement : camp, place dans l'équipe (`slot`), place
+## sur le terrain (`place`, -1 en réserve) et nom.
 func ref(pokemon: BattlePokemon) -> Dictionary:
-	return {"side": pokemon.side, "slot": pokemon.team_index, "name": pokemon.name}
+	return {"side": pokemon.side, "slot": pokemon.team_index, "place": pokemon.slot, "name": pokemon.name}
 
 
-## Le Pokémon actif d'en face.
+## Un adversaire au combat (le premier en état de se battre), ou null.
 func opponent_active(pokemon: BattlePokemon) -> BattlePokemon:
-	for side in sides:
-		if side.index != pokemon.side:
-			return side.active()
+	return Targeting.default_opponent(self, pokemon)
+
+
+## Le premier adversaire au combat d'un camp, ou null.
+func _first_opponent(side: BattleSide) -> BattlePokemon:
+	for other in sides:
+		if other.alliance != side.alliance and not other.actives().is_empty():
+			return other.actives()[0]
 	return null
 
 
@@ -504,7 +723,7 @@ func heal(pokemon: BattlePokemon, amount: int) -> void:
 ## monter ou baisser (attaque de statut) ; sinon l'échec est silencieux.
 func change_stage(pokemon: BattlePokemon, stat: int, delta: int, announce_failure: bool) -> bool:
 	var current: int = pokemon.stages.get(stat, 0)
-	var updated := clampi(current + delta, rules.stage_min, rules.stage_max)
+	var updated := clampi(current + delta, maxi(rules.stage_min, pokemon.min_stage), rules.stage_max)
 	if updated == current:
 		if announce_failure:
 			emit(&"stat_unchanged", {"pokemon": ref(pokemon), "stat": stat, "rising": delta > 0})
@@ -550,24 +769,38 @@ func cure_status(pokemon: BattlePokemon, reason: StringName = &"cured") -> void:
 
 # --- Interne ---------------------------------------------------------------------------
 
-## Note quels Pokémon du joueur affrontent le Pokémon adverse actif.
+## Note quels Pokémon se font face : chaque Pokémon au combat retient les adversaires
+## au combat en même temps que lui.
 func _mark_participation() -> void:
-	if sides.size() < 2 or sides[0].active() == null or sides[1].active() == null:
-		return
-	var foe := sides[1].active()
-	var own := sides[0].active()
-	if not own.is_fainted() and not own.team_index in foe.fought_by:
-		foe.fought_by.append(own.team_index)
+	for side in sides:
+		for foe in side.actives():
+			for other in sides:
+				if other.alliance == side.alliance:
+					continue
+				for own in other.actives():
+					var key := Vector2i(own.side, own.team_index)
+					if not key in foe.fought_by:
+						foe.fought_by.append(key)
 
 
-## Expérience pour les Pokémon du joueur qui ont affronté `defeated` (formule de la
-## génération 5, partagée entre eux), avec montées de niveau et nouvelles attaques.
+## Expérience pour les Pokémon des joueurs qui ont affronté `defeated` (formule de la
+## génération 5, partagée entre ceux d'un même joueur), avec montées de niveau et
+## nouvelles attaques.
 func _award_experience(defeated: BattlePokemon) -> void:
-	var earners: Array[BattlePokemon] = []
-	for index in defeated.fought_by:
-		var pokemon := sides[0].team[index]
-		if not pokemon.is_fainted() and pokemon.level < Growth.MAX_LEVEL:
-			earners.append(pokemon)
+	if not award_experience:
+		return
+	var by_side := {}
+	for key in defeated.fought_by:
+		var pokemon := sides[key.x].team[key.y]
+		if sides[pokemon.side].is_human and not pokemon.is_fainted() and pokemon.level < Growth.MAX_LEVEL:
+			if not by_side.has(pokemon.side):
+				by_side[pokemon.side] = [] as Array[BattlePokemon]
+			by_side[pokemon.side].append(pokemon)
+	for side_index in by_side:
+		_give_experience(defeated, by_side[side_index])
+
+
+func _give_experience(defeated: BattlePokemon, earners: Array[BattlePokemon]) -> void:
 	for pokemon in earners:
 		var amount := Growth.reward(defeated.species, defeated.level, pokemon.level, not is_wild, earners.size())
 		var steps := pokemon.source.gain_experience(amount)
@@ -581,7 +814,7 @@ func _award_experience(defeated: BattlePokemon) -> void:
 			for move in step["learned"]:
 				emit(&"move_learned", {"pokemon": ref(pokemon), "move_name": move.name})
 			for move in step["skipped"]:
-				offer_move(pokemon.source, move, pokemon)
+				offer_move(pokemon.source, move, pokemon, pokemon.side)
 
 
 ## Ouvre le choix des attaques mises de côté ; `resume` reprend le combat une fois toutes
@@ -611,10 +844,11 @@ func _present_offer() -> bool:
 			if battler != null and phase != Phase.FINISHED:
 				battler.moves.append(move)
 				battler.pp.append(move.pp)
-			emit(&"move_learned", {"pokemon": {"side": 0, "name": source.display_name()}, "move_name": move.name})
+			emit(&"move_learned", {"pokemon": {"side": int(offer.get("side", 0)), "name": source.display_name()},
+				"move_name": move.name})
 			_move_offers.pop_front()
 		else:
-			emit(&"move_offer", {"name": source.display_name(), "move_name": move.name})
+			emit(&"move_offer", {"name": source.display_name(), "move_name": move.name, "to_side": int(offer.get("side", 0))})
 			return true
 	return false
 
@@ -628,7 +862,7 @@ func _move_choice_info() -> Dictionary:
 	var known := []
 	for i in source.moves.size():
 		var m := source.moves[i]
-		var left := battler.pp[i] if battler != null and phase != Phase.FINISHED else source.pp_left(i)
+		var left := battler.pp[i] if battler != null and phase != Phase.FINISHED and i < battler.pp.size() else source.pp_left(i)
 		known.append({"name": m.name, "type": m.type, "pp": left, "max_pp": m.pp})
 	return {"name": source.display_name(), "move_name": move.name, "move_type": move.type,
 		"move_pp": move.pp, "moves": known}
@@ -640,18 +874,25 @@ static func _exp_ratio(pokemon: PokemonInstance) -> float:
 	var span := pokemon.next_level_experience() - floor_exp
 	return clampf(float(pokemon.experience - floor_exp) / span, 0.0, 1.0) if span > 0 else 0.0
 
-func _send_out(side: BattleSide, team_index: int) -> void:
+func _send_out(side: BattleSide, team_index: int, slot := 0) -> void:
 	if team_index < 0:
 		push_error("BattleEngine : aucun Pokémon à envoyer pour « %s »" % side.name)
 		return
-	side.active_index = team_index
-	var pokemon := side.active()
+	side.active_slots[slot] = team_index
+	var pokemon := side.active(slot)
+	pokemon.slot = slot
 	pokemon.has_battled = true
 	_mark_participation()
 	var info := _pokemon_info(pokemon, false)
 	info["side_name"] = side.name
-	info["wild"] = is_wild and side.index == 1
+	info["wild"] = is_wild and side.alliance != 0
+	info["position"] = side.field_positions[slot]
+	info["alliance"] = side.alliance
 	emit(&"send_out", {"pokemon": ref(pokemon), "info": info})
+	if side.is_boss:
+		var defeated := side.team.filter(func(p: BattlePokemon) -> bool: return p.is_fainted()).size()
+		emit(&"raid_wave", {"side": side.index, "index": defeated + 1, "total": side.team.size(),
+			"pokemon": ref(pokemon)})
 
 
 func _accuracy_hits(user: BattlePokemon, target: BattlePokemon, move: MoveData) -> bool:
@@ -668,20 +909,42 @@ func _announce_faints() -> void:
 			if pokemon.is_fainted() and not pokemon.faint_announced:
 				pokemon.faint_announced = true
 				emit(&"faint", {"pokemon": ref(pokemon)})
-				if side.index == 0:
+				if side.is_human and award_experience:
 					pokemon.source.change_happiness(-1)
-				if side.index == 1 and sides[0].is_human:
-					_award_experience(pokemon)
+				_award_experience(pokemon)
+	# Un joueur sans Pokémon est éliminé ; ses alliés continuent (coopération, raid).
+	for side in sides:
+		if side.defeated_announced or side.has_usable_pokemon():
+			continue
+		side.defeated_announced = true
+		if sides.filter(func(o: BattleSide) -> bool: return o.alliance == side.alliance).size() > 1:
+			emit(&"side_defeated", {"side": side.index, "side_name": side.name})
 
 
-## Termine le combat si un camp n'a plus de Pokémon. Un camp du joueur sans Pokémon
-## perd, même si l'adversaire tombe en même temps.
+## Termine le combat quand il ne reste qu'une alliance avec des Pokémon. L'alliance du
+## joueur (0) sans Pokémon perd, même si l'adversaire tombe en même temps.
 func _check_battle_over() -> bool:
-	if not sides[0].has_usable_pokemon():
+	if phase == Phase.FINISHED:
+		return true
+	var alive := _alliances(true)
+	if not 0 in alive:
+		winner_alliance = alive[0] if alive.size() == 1 else -1
 		_finish(Outcome.LOSS)
-	elif not sides[1].has_usable_pokemon():
+	elif alive.size() <= 1:
+		winner_alliance = 0
 		_finish(Outcome.WIN)
 	return phase == Phase.FINISHED
+
+
+## Alliances présentes (avec `usable` : seulement celles qui ont encore un Pokémon en
+## état de se battre), dans l'ordre croissant.
+func _alliances(usable: bool) -> Array[int]:
+	var found: Array[int] = []
+	for side in sides:
+		if (not usable or side.has_usable_pokemon()) and not side.alliance in found:
+			found.append(side.alliance)
+	found.sort()
+	return found
 
 
 func _finish(result: Outcome) -> void:
@@ -696,7 +959,7 @@ func _finish(result: Outcome) -> void:
 ## Description d'un Pokémon pour l'interface. `with_moves` : attaques et PP (son camp).
 func _pokemon_info(pokemon: BattlePokemon, with_moves: bool) -> Dictionary:
 	var info := {
-		"slot": pokemon.team_index, "name": pokemon.name, "species": pokemon.species.resource_path,
+		"slot": pokemon.team_index, "place": pokemon.slot, "name": pokemon.name, "species": pokemon.species.resource_path,
 		"level": pokemon.level, "hp": pokemon.hp, "max_hp": pokemon.max_hp,
 		"status": pokemon.status.short_name if pokemon.status != null else "",
 		"types": pokemon.types.duplicate(),
@@ -707,6 +970,6 @@ func _pokemon_info(pokemon: BattlePokemon, with_moves: bool) -> Dictionary:
 		for i in pokemon.moves.size():
 			var move := pokemon.moves[i]
 			moves.append({"index": i, "id": String(move.id), "name": move.name, "type": move.type,
-				"category": move.category, "pp": pokemon.pp[i], "max_pp": move.pp})
+				"category": move.category, "pp": pokemon.pp[i], "max_pp": move.pp, "target": move.target})
 		info["moves"] = moves
 	return info

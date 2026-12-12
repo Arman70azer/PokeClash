@@ -12,4 +12,5 @@ power = 80
 accuracy = 100
 pp = 10
 priority = 0
+target = 4
 description = "Libère une puissante décharge lumineuse qui inflige des dégâts à l'ennemi."

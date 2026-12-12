@@ -19,5 +19,6 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 0
+target = 9
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Grâce à une force mystérieuse, la Défense de tous les Pokémon Plante au combat augmente."

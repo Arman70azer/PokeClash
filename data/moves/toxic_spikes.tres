@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 0
+target = 11
 description = "Lance des pics autour de l'ennemi. Ils empoisonnent les ennemis qui entrent au combat."

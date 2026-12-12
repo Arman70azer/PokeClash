@@ -16,6 +16,7 @@ name = "Lutte"
 power = 50
 accuracy = 0
 pp = 1
+target = 6
 makes_contact = true
 effects = Array[ExtResource("1_ry1ea")]([SubResource("Resource_r1msq")])
 animation = &"struggle"

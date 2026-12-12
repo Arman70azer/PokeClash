@@ -29,5 +29,6 @@ power = 0
 accuracy = 100
 pp = 20
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0"), SubResource("e1"), SubResource("e2")])
 description = "Sécrète un liquide empoisonné. Diminue l'Attaque, l'Attaque Spéciale et la Vitesse de l'ennemi empoisonné."

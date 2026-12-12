@@ -12,4 +12,5 @@ power = 0
 accuracy = 100
 pp = 20
 priority = 0
+target = 5
 description = "Danse qui rend confus tous les Pokémon autour du lanceur."

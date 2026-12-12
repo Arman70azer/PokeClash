@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="TrainerData" format=3]
+
+[ext_resource type="Script" path="res://battle/data/trainer_data.gd" id="1_trainer"]
+[ext_resource type="Script" path="res://battle/data/pokemon_instance.gd" id="2_pokemon"]
+[ext_resource type="Script" path="res://battle/data/move_data.gd" id="3_move"]
+[ext_resource type="Resource" path="res://data/pokemon/pidove.tres" id="4_pidove"]
+[ext_resource type="Resource" path="res://data/pokemon/patrat.tres" id="5_patrat"]
+[ext_resource type="Resource" path="res://data/moves/tackle.tres" id="6_tackle"]
+[ext_resource type="Resource" path="res://data/moves/growl.tres" id="7_growl"]
+[ext_resource type="Resource" path="res://data/moves/gust.tres" id="8_gust"]
+[ext_resource type="Resource" path="res://data/moves/leer.tres" id="9_leer"]
+
+[sub_resource type="Resource" id="Resource_pidove"]
+script = ExtResource("2_pokemon")
+species = ExtResource("4_pidove")
+level = 9
+ivs = PackedInt32Array(15, 15, 15, 15, 15, 15)
+evs = PackedInt32Array(0, 0, 0, 0, 0, 0)
+moves = Array[ExtResource("3_move")]([ExtResource("8_gust"), ExtResource("7_growl")])
+
+[sub_resource type="Resource" id="Resource_patrat"]
+script = ExtResource("2_pokemon")
+species = ExtResource("5_patrat")
+level = 9
+ivs = PackedInt32Array(15, 15, 15, 15, 15, 15)
+evs = PackedInt32Array(0, 0, 0, 0, 0, 0)
+moves = Array[ExtResource("3_move")]([ExtResource("6_tackle"), ExtResource("9_leer")])
+
+[resource]
+script = ExtResource("1_trainer")
+name = "Léo et Lou"
+title = "Jumeaux"
+team = Array[ExtResource("2_pokemon")]([SubResource("Resource_pidove"), SubResource("Resource_patrat")])
+prize_money = 240
+format = 1
+defeat_line = "On a perdu… ensemble, au moins !"
+victory_line = "À deux, on est imbattables !"

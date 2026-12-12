@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 0
+target = 10
 description = "Réduit les dégâts causés par les capacités physiques et spéciales durant cinq tours. Ne peut être utilisée que lorsqu'il grêle."

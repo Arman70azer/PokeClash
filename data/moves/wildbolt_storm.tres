@@ -12,4 +12,5 @@ power = 100
 accuracy = 80
 pp = 10
 priority = 0
+target = 4
 description = "Le lanceur déclenche un violent typhon orageux dont les rafales et la foudre frappent la cible, ce qui peut aussi la paralyser."

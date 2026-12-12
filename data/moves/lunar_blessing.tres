@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 5
 priority = 0
+target = 8
 description = "Le lanceur adresse une prière à la lune pour restaurer les PV et soigner ses altérations de statut ainsi que celles de ses alliés."

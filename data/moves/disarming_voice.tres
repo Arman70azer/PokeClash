@@ -12,4 +12,5 @@ power = 40
 accuracy = 0
 pp = 15
 priority = 0
+target = 4
 description = "Laisse s'échapper une voix enchanteresse qui inflige des dégâts psychiques à l'ennemi. Touche à coup sûr."

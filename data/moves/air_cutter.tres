@@ -12,5 +12,6 @@ power = 60
 accuracy = 95
 pp = 25
 priority = 0
+target = 4
 critical_stage = 1
 description = "Le lanceur appelle des vents tranchants qui lacèrent l'ennemi. Taux de critiques élevé."

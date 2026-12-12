@@ -24,5 +24,6 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 0
+target = 7
 effects = Array[ExtResource("effect")]([SubResource("e0"), SubResource("e1")])
 description = "Manipule les champs magnétiques pour augmenter la Défense et la Défense Spéciale des Pokémon alliés dotés du talent Plus ou du talent Moins."

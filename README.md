@@ -296,10 +296,13 @@ battle/
   data/                  classes de données : types et table d'efficacité, statistiques, natures,
                          espèce, attaque, Pokémon (PokemonInstance), objet, sac, dresseur, joueur
   core/                  logique, sans affichage : BattleEngine (déroulé des tours), BattleRules
-                         (formules), BattlePokemon, BattleSide, actions, ordre, calcul des dégâts
+                         (formules), BattlePokemon, BattleSide, actions, ordre, calcul des dégâts,
+                         Targeting (cibles des attaques)
   status/                statuts et effets volatils (BattleCondition et ses sous-classes)
   effects/               effets d'attaques (niveaux de stats, statuts, contrecoup)
   ai/                    comportements de l'adversaire (BattleAI, TrainerAI)
+  modes/                 un module par mode de combat (BattleMode et ses sous-classes, RaidSettings)
+  lobby/                 défis entre joueurs et invitations (BattleLobby, LobbyPrompt)
   ui/                    écran de combat : terrain, cadres de PV, messages, menus, textes
   battle_service.gd      lancement des combats et réseau (nœud Battles de main.tscn)
 tools/tests/test_battle.gd     tests automatiques de la logique
@@ -307,16 +310,36 @@ tools/tests/test_battle.gd     tests automatiques de la logique
 
 - **Mise en scène** : à l'entrée, l'écran clignote et des bandes noires le couvrent, puis il s'ouvre sur le terrain où les socles et les dresseurs glissent en place. Le dresseur lance sa Poké Ball (Ethan avec ses cinq images de lancer), qui s'ouvre dans un éclair : le Pokémon apparaît en silhouette blanche qui grandit. En combat, les Pokémon respirent et bougent (deuxième image de leur sprite), prennent leur élan pour attaquer, clignotent quand ils sont touchés. Les effets des attaques et des statuts (flammes, griffes, graines, lianes, bulles de poison, « Z » du sommeil, flèches des statistiques...) sont dans `BattleEffects` ; la sortie du combat reprend le fondu noir. Les barres de PV (jauge, icône « Lv. », chiffres, barre d'expérience) et les boutons FIGHT / BAG / RUN / POKÉMON viennent de la planche `assets/Battle HUD.png` (interface de Noir et Blanc, zones listées dans `BattleSprites`). Le fond et les menus d'attaques, d'équipe et de sac (boutons aux couleurs des types, fond brun de l'écran tactile) sont dessinés en code (`BattleStyle`, `BattleField`).
 - **Logique et affichage séparés** : `BattleEngine` ne connaît aucun sprite. Il produit une liste d'évènements (attaque utilisée, PV perdus, K.O....) que `BattleScreen` joue dans l'ordre. Tout le texte affiché est dans `BattleText`.
-- **Multijoueur** : l'hôte fait tourner le moteur ; l'équipe, le sac et l'argent de chaque joueur (`PlayerData`) viennent de `PlayerProfiles`. Un joueur choisit ses actions, les envoie à l'hôte, et reçoit les évènements à jouer. Chaque joueur a son propre combat ; les autres continuent d'explorer.
+- **Multijoueur** : l'hôte fait tourner le moteur ; l'équipe, le sac et l'argent de chaque joueur (`PlayerData`) viennent de `PlayerProfiles`. Un joueur choisit ses actions, les envoie à l'hôte, et reçoit les évènements à jouer. Un combat peut réunir de 1 à 4 joueurs (voir « Modes de combat ») ; chacun reçoit sa propre vue (`BattleEngine.snapshot(side)`), et les joueurs hors combat continuent d'explorer. Dans un combat à plusieurs, chaque écran signale à l'hôte qu'il a fini de jouer les animations du tour ; les menus ne s'ouvrent qu'une fois que tous ont fini, en même temps pour tout le monde.
 - **Déroulé d'un tour** : `BattleEngine.turn_steps` (début de tour, actions dans l'ordre, effets de fin de tour, K.O. et remplacements) ; la liste peut être modifiée pour d'autres règles. Les formules sont toutes dans `BattleRules`.
 - **Persistance** : le combat travaille sur des copies (`BattlePokemon`) ; à la fin, seuls les PV, les PP et le statut sont recopiés dans le Pokémon de l'équipe. Après une défaite, l'équipe est soignée. L'hôte sauvegarde le joueur à la fin de chaque combat (voir « Sauvegarde »).
+
+### Modes de combat
+
+Chaque mode est un module de `battle/modes/`, sous-classe de `BattleMode`. Il est le seul à connaître les règles du mode : les participants et leurs places (`_setup`), la disposition de l'écran (`layout()` : `single`, `double` ou `raid`), les récompenses de fin (`conclude`) et ce qui se passe quand un joueur se déconnecte (`on_peer_left`). `BattleService.start_battle(mode, peers)` lance n'importe quel mode.
+
+| Mode | Fichier | Joueurs | Format |
+|---|---|---|---|
+| Solo simple | `single_battle_mode.gd` | 1 | 1 contre 1, dresseur ou sauvage |
+| Solo double | `double_battle_mode.gd` | 1 | 2 Pokémon de chaque côté |
+| Coopération | `coop_battle_mode.gd` | 2 | un Pokémon chacun contre un dresseur double |
+| Joueur contre joueur | `pvp_battle_mode.gd` | 2 ou 4 | simple, double, ou 2 contre 2 par équipes |
+| Raid | `raid_battle_mode.gd` | 2 à 4 | un Pokémon chacun contre un boss renforcé, par vagues |
+
+- **Moteur** : chaque `BattleSide` est un participant (son équipe, son sac, son IA), avec son `alliance` et ses places (`active_slots`). Le combat s'arrête quand une seule alliance a encore des Pokémon ; `outcome_for(side)` donne le résultat d'un camp. Un participant sans Pokémon regarde la fin du combat.
+- **Cibles (génération 5)** : `MoveData.target` (importé de PokeAPI) dit qui l'attaque touche. Une attaque de zone qui touche plusieurs Pokémon fait x0,75 de dégâts ; si la cible choisie est K.O., l'attaque passe sur un autre adversaire. Le menu de cible ne s'ouvre que s'il y a un choix. Les attaques de terrain (côté ou terrain entier) n'ont pas encore d'effet propre.
+- **Dresseurs** : `TrainerData.format` vaut `SINGLE`, `DOUBLE` ou `RAID`. Parler à un dresseur double invite les joueurs proches (6 cases, 10 secondes) : si l'un accepte, c'est une coopération, sinon un combat double en solo (ou simple si le joueur n'a qu'un Pokémon valide). Un dresseur de raid ouvre un groupe de 2 à 4 joueurs, annulé s'il manque des joueurs à la fin du compte à rebours. Exemples à Accumula : les Jumeaux (double) et Gaspard (raid).
+- **Raid** (`RaidSettings`, dans le champ `raid` du dresseur) : le boss a ses PV multipliés selon le nombre de joueurs (`hp_multipliers`, x2,5 à 2 joueurs, x3,5 à 3, x4,5 à 4), joue des actions en plus à 3 et 4 joueurs (`extra_actions`, cible au hasard) et ses statistiques ne descendent pas sous -2 (`min_stage`). Quand il tombe, le Pokémon suivant du dresseur arrive, renforcé lui aussi. Si un joueur se déconnecte, l'IA prend sa place (en coopération aussi).
+- **Défis entre joueurs** : face à un autre joueur (à 2 cases au plus), `interact` ouvre le menu « Simple / Double / 2 contre 2 ». L'autre a 15 secondes pour répondre. En 2 contre 2, les joueurs proches sont invités à rejoindre une des deux équipes. On se bat avec des copies soignées des équipes : ni objets, ni expérience, ni argent, rien n'est perdu. Fuir devient abandonner (avec confirmation) ; une déconnexion compte comme un abandon.
+- **Tests** : `BattleMode` passe par `BattlePlayers` (données, sauvegarde et position de chaque joueur) et non par `BattleService`, pour que les tests puissent jouer chaque mode sans réseau.
 
 ### Ajouter du contenu
 
 - **Une attaque** : dupliquer un fichier de `data/moves/`, changer ses valeurs, et ajouter ses effets dans la liste `effects` (baisse de statistique, statut, contrecoup). Un effet nouveau : sous-classe de `MoveEffect` dans `battle/effects/`. Son animation : le champ `animation` choisit une fonction de `BattleEffects.play_move` (à ajouter pour une animation nouvelle ; sinon, un simple impact).
-- **Un Pokémon** : dupliquer un fichier de `data/pokemon/` (statistiques, types, attaques apprises, zones des sprites dans la planche). Une espèce au comportement particulier : sous-classe de `PokemonSpecies` qui redéfinit `adjust_stat`, `battle_types` ou `moves_at_level`.
+- **Un Pokémon** : dupliquer un fichier de `data/pokemon/` (statistiques, types, attaques apprises, sprites de combat : voir plus bas). Une espèce au comportement particulier : sous-classe de `PokemonSpecies` qui redéfinit `adjust_stat`, `battle_types` ou `moves_at_level`.
 - **Un statut** : sous-classe de `BattleCondition`, inscrite dans `BattleConditions.SCRIPTS`.
-- **Un dresseur** : fichier `TrainerData` dans `data/trainers/`, puis le mettre dans le champ `trainer` d'un PNJ.
+- **Un dresseur** : fichier `TrainerData` dans `data/trainers/`, puis le mettre dans le champ `trainer` d'un PNJ. Choisir son `format` (simple, double, raid) ; un raid prend ses réglages dans une `RaidSettings`.
+- **Un mode de combat** : sous-classe de `BattleMode` dans `battle/modes/`. Redéfinir `_setup` (ajouter les camps avec `_add_player` et `_add_trainer`, en donnant à chacun son alliance et son nombre de places, et régler `engine.can_forfeit`, `can_use_items`, `award_experience`...), et si besoin `layout`, `conclude` et `on_peer_left`. Le lancer avec `Game.battles.start_battle(mode, peers)`, depuis le lobby ou un PNJ.
 - **Une IA** : sous-classe de `BattleAI`, inscrite dans `BattleAI.SCRIPTS`.
 
 ### Données des Pokémon
@@ -327,11 +350,11 @@ tools/tests/test_battle.gd     tests automatiques de la logique
 - **Attaques** : seulement celles apprises par niveau. Type, catégorie, puissance, précision, PP, priorité, cible, taux de critique, et les effets que le moteur sait jouer (niveaux de statistiques, statuts, Vampigraine, contrecoup). Les autres effets (soin, multi-coups, météo, entraves...) ne sont pas encore joués : l'attaque fait seulement ses dégâts.
 - **Talents** : nom et description ; leurs effets en combat ne sont pas encore gérés.
 
-Les attaques déjà présentes ne sont jamais réécrites (animations et effets réglés à la main) ; les sprites de combat réglés à la main d'une espèce sont gardés. Les 151 Pokémon de la 1re génération prennent leurs sprites de combat dans `assets/Battle - Pokemon (1st Generation).png` (l'importeur repère chaque bloc par son numéro, avec Pillow). Une espèce sans sprite de combat (n°152 à 649 pour l'instant) s'affiche avec son icône de menu agrandie. Le type Fée n'a pas d'étiquette dans Noir et Blanc : `MenuSprites` l'assemble avec les lettres des autres étiquettes.
+Les attaques déjà présentes ne sont jamais réécrites (animations et effets réglés à la main), sauf leur cible avec `--targets` ; les sprites de combat d'une espèce sont gardés. Les sprites de combat sont les sprites animés de Noir et Blanc (GIF du dépôt [PokeAPI/sprites](https://github.com/PokeAPI/sprites), face et dos). `python tools/data/build_animated_sprites.py` télécharge les GIF dans `source_assets/pokeapi_sprites/` et écrit une planche par espèce dans `assets/pokemon/battle/` : une case par image, de la taille du plus grand des deux GIF, chaque image calée en bas et centrée (les pieds au milieu du bas de la case), d'abord la face puis le dos, sans doublons, 32 images par ligne au plus. Il écrit aussi dans l'espèce la planche, la première case de face et de dos, le pas d'une image à l'autre (`animation_frame_offset`, `animation_columns`) et les animations (`front_animation`, `back_animation` : paires n° d'image, durée en ms). En combat, chaque Pokémon joue son animation en boucle, depuis le début quand il apparaît (`BattleSprites.animation_frame`), et il est placé d'après ses pieds (`BattleSprites.feet`). Côté joueur, les sprites de dos sont agrandis deux fois comme dans Noir et Blanc. Chaque place a une taille maximale (`BattleField.LAYOUTS`) : un sprite trop grand y est réduit juste assez pour tenir (`BattleField._fit_scale`), si bien qu'en double et en raid les Pokémon ne se recouvrent pas et ne cachent ni l'adversaire ni les cadres d'info ; dans le résumé, l'animation de face est posée sur une même ligne (`SummaryScreen.SPRITE_FEET`). Une espèce sans sprite de combat s'affiche avec son icône de menu agrandie. Le type Fée n'a pas d'étiquette dans Noir et Blanc : `MenuSprites` l'assemble avec les lettres des autres étiquettes.
 
 ### Tests
 
-`godot --headless --path . -s res://tools/tests/test_battle.gd` : validité des 649 espèces, efficacité des types et immunités, formules, dégâts (STAB, critiques, brûlure), précision, niveaux de statistiques, statuts, Vampigraine, ordre des actions, K.O., victoire, défaite, remplacement, fuite, objets, Lutte, échange réseau, attaque à oublier, bonheur, évolutions par pierre, échange et bonheur.
+`godot --headless --path . -s res://tools/tests/test_battle.gd` : validité des 649 espèces, efficacité des types et immunités, formules, dégâts (STAB, critiques, brûlure), précision, niveaux de statistiques, statuts, Vampigraine, ordre des actions, K.O., victoire, défaite, remplacement, fuite, objets, Lutte, échange réseau, attaque à oublier, bonheur, évolutions par pierre, échange et bonheur, combats doubles (ordre, attaques de zone, redirection, remplacements), cibles, et chaque mode (coopération, raid, joueur contre joueur, IA qui reprend la place d'un joueur parti, textes vus par chaque camp).
 
 ### Expérience, évolution et capture
 
@@ -343,7 +366,7 @@ Les attaques déjà présentes ne sont jamais réécrites (animations et effets 
 
 ### Pas encore fait
 
-Échange de Pokémon entre joueurs (le Fil de liaison en tient lieu), évolutions particulières (méthode « autre » : objet tenu la nuit, attaque connue…), effets des talents, sprites de combat des générations 2 à 5, combats doubles. Pas encore de sons ni de musique.
+Échange de Pokémon entre joueurs (le Fil de liaison en tient lieu), évolutions particulières (méthode « autre » : objet tenu la nuit, attaque connue…), effets des talents, effets des attaques de terrain et de soutien en double (Coup d'Main, Garde Large...). Vampigraine soigne encore le premier adversaire plutôt que celui qui l'a lancée. Pas encore de sons ni de musique.
 
 ## Expéditions
 
@@ -384,9 +407,9 @@ Au nord, une arche de rondins portant l'enseigne du camp, encadrée de deux torc
 
 Planches du sol du désert, de la montagne, de la lagune et du cimetière, palmier, rocher, glaçons et tombe : `tools/maps/build_expedition_kits.py`.
 - **Pas dans les rencontres** (`ExpeditionZone.on_step`, appelé à chaque pas d'un joueur, chez tous les joueurs qui voient la carte) : dans les hautes herbes de la forêt, la touffe s'agite, des feuilles jaillissent et l'herbe passe devant les jambes tant qu'on y est ; dans le sable du désert, de petits nuages de sable volent aux pieds.
-- **Pokémon sauvages** (`WildPokemon`) : 1re génération seulement pour l'instant (`MAX_DEX`), espèces qui ont le type de la zone (les doubles types comptent). Le niveau de la zone est la moyenne du meilleur Pokémon de chaque joueur ; chaque Pokémon est à -3/+1 niveaux, sous la forme qu'il aurait à ce niveau (un Florizarre niveau 10 devient Bulbizarre, un Magicarpe niveau 25 devient Léviator). `data/pokemon/index.json` (écrit par l'import) évite de charger les 649 espèces.
+- **Pokémon sauvages** (`WildPokemon.species_for`) : générations 1 à 5 (`MAX_DEX`). Chaque zone (`data/expeditions/*.tres`) a plusieurs types (`types`), jamais affichés : le joueur découvre sur place ce qui y vit. On y trouve les espèces qui ont un de ces types, plus celles ajoutées pour leur lore (`extra_species`, comme Cacturne au désert), moins celles qui ne collent pas au lieu (`excluded_species`) et les légendaires (`WildPokemon.LEGENDARY`). Une espèce est d'autant plus rare que sa forme finale est forte : son poids d'apparition est (400 / total des stats de base de la forme finale)⁴ (`WildPokemon.spawn_weight`, réglable avec `REFERENCE_TOTAL` et `RARITY_POWER`). Une famille qui finit vers 400 sort environ 5 fois plus souvent qu'un pseudo-légendaire (600). Chaque famille ne compte qu'une fois dans la zone (Salamèche, Reptincel et Dracaufeu sont une seule entrée). Sa forme dépend du niveau de l'expédition (la moyenne du meilleur Pokémon de chaque joueur), le même pour toute l'expédition : on n'y croise qu'une forme par famille. Un Pokémon ne prend que des formes de la zone : Évoli devient Phyllali en forêt, Marill ne redevient pas Azurill à la lagune. Chez le gardien, chaque zone a la couleur de son décor (`color`). Le niveau de la zone est la moyenne du meilleur Pokémon de chaque joueur ; chaque Pokémon est à -3/+1 niveaux, sous la forme qu'aurait sa famille au niveau de la zone (un Florizarre niveau 10 devient Bulbizarre, un Magicarpe niveau 25 devient Léviator). `data/pokemon/index.json` (écrit par l'import) évite de charger les 649 espèces.
 - **Poké Balls** : celles du sac, 20 lancers au plus par joueur et par expédition. Après le 20e, les Pokémon sauvages ne se montrent plus ; les dresseurs restent.
-- **Dresseurs** : 3 à 5 par zone, tirés d'après la graine (nom, sprite, équipe du type de la zone). Ils défient le joueur qui passe dans leur champ de vision (4 cases) ou qui leur parle, et ne se battent qu'une fois contre chaque joueur.
+- **Dresseurs** : 3 à 5 par zone, tirés d'après la graine (nom, sprite, équipe tirée parmi les espèces de la zone). Ils défient le joueur qui passe dans leur champ de vision (4 cases) ou qui leur parle, et ne se battent qu'une fois contre chaque joueur.
 - **En groupe** : une seule expédition à la fois. Le premier qui parle au gardien choisit la zone ; les autres la rejoignent en lui parlant. Elle se termine quand plus personne n'y est. Après une défaite, on revient devant le gardien. La zone n'est pas sauvegardée : un joueur qui quitte pendant une expédition revient devant le gardien.
 - Tests : `godot --headless --path . -s res://tools/tests/test_expedition.gd` (les 12 cartes dessinées et leur miroir, génération au hasard des 7 zones, Pokémon sauvages) ; le test de fumée fait une expédition complète (départ, rencontre, capture, retour) et le test à deux joueurs vérifie qu'un client rejoint la même zone.
 

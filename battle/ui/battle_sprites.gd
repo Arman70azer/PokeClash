@@ -105,16 +105,66 @@ static func load_sheet(path: String) -> Texture2D:
 
 
 ## Sprite de combat d'une espèce : de face (adversaire) ou de dos (Pokémon du joueur).
-## `frame` : 0 ou 1 (deuxième image d'animation, si la planche en a une).
+## `frame` : n° de l'image dans la planche (voir animation_frame).
 static func pokemon(species: PokemonSpecies, back: bool, frame := 0) -> Texture2D:
 	if species == null:
 		return null
 	if species.battle_sheet == null:
 		return _stand_in(species)
-	var region := species.back_region if back else species.front_region
-	if frame > 0 and species.animation_frame_offset != Vector2i.ZERO:
-		region.position += species.animation_frame_offset * frame
-	return cut(species.battle_sheet, region, species.sheet_background_colors)
+	return cut(species.battle_sheet, species.frame_region(back, frame), species.sheet_background_colors)
+
+
+## Vrai si l'espèce a une animation de ce côté.
+static func is_animated(species: PokemonSpecies, back: bool) -> bool:
+	return species != null and species.battle_sheet != null and species.animation(back).size() >= 4
+
+
+## Image de l'animation à montrer `time` secondes après son début (elle boucle) ; 0 sans
+## animation.
+static func animation_frame(species: PokemonSpecies, back: bool, time: float) -> int:
+	if not is_animated(species, back):
+		return 0
+	var steps := species.animation(back)
+	var total := 0
+	for i in range(1, steps.size(), 2):
+		total += steps[i]
+	var at := int(fmod(maxf(time, 0.0) * 1000.0, float(total)))
+	for i in range(0, steps.size() - 1, 2):
+		at -= steps[i + 1]
+		if at < 0:
+			return steps[i]
+	return steps[0]
+
+
+## Zone dessinée par l'ensemble des images d'un sprite (son animation entière), dans sa case.
+static func drawn_bounds(species: PokemonSpecies, back: bool) -> Rect2i:
+	var key := "drawn|%s|%s" % [species.id if species != null else &"", back]
+	if _textures.has(key):
+		return _textures[key]
+	var bounds := Rect2i()
+	var frames := [0]
+	if is_animated(species, back):
+		var steps := species.animation(back)
+		for i in range(0, steps.size() - 1, 2):
+			if not steps[i] in frames:
+				frames.append(steps[i])
+	for frame in frames:
+		var texture := pokemon(species, back, frame)
+		if texture == null:
+			continue
+		var used := opaque_bounds(texture)
+		if used.has_area():
+			bounds = used if not bounds.has_area() else bounds.merge(used)
+	_textures[key] = bounds
+	return bounds
+
+
+## Pieds d'un sprite (milieu du bas de sa case), le même pour toutes ses images.
+static func feet(species: PokemonSpecies, back: bool) -> Vector2:
+	var texture := pokemon(species, back, 0)
+	if texture == null:
+		return Vector2.ZERO
+	return Vector2(texture.get_width() / 2.0, texture.get_height())
 
 
 ## Espèce sans sprites de combat (pas encore dans les planches de assets/) : son icône de

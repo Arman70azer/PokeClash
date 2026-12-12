@@ -2,18 +2,23 @@ class_name BattleService
 extends Node
 ## Lance les combats et les fait tourner en multijoueur : l'hôte fait autorité.
 ##
-## - L'hôte garde un BattleEngine par combat en cours ; les données des joueurs
-##   (équipe, sac, argent) viennent de PlayerProfiles.
-## - Un joueur demande un combat (en parlant à un dresseur), choisit ses actions et les
-##   envoie à l'hôte ; l'hôte résout le tour et lui renvoie les évènements à jouer.
-## - Un combat par joueur : les autres continuent d'explorer pendant ce temps.
+## - L'hôte garde un BattleMode (et son BattleEngine) par combat en cours ; les données
+##   des joueurs (équipe, sac, argent) viennent de PlayerProfiles.
+## - Un combat peut réunir plusieurs joueurs (combat entre joueurs, coopération, raid :
+##   voir battle/modes/ et BattleLobby) ; chacun contrôle son propre camp.
+## - Un joueur choisit ses actions et les envoie à l'hôte ; l'hôte résout le tour et
+##   renvoie à chaque joueur du combat les évènements à jouer et son propre état.
+## - Les autres joueurs continuent d'explorer pendant ce temps.
 ## À placer une fois dans la scène principale (même chemin chez tous les joueurs).
 
-## Fin d'un combat, chez l'hôte : `outcome` (BattleEngine.Outcome) et le moteur, pour
-## qui veut en tirer quelque chose (expéditions : Balls lancées, dresseurs battus).
+## Fin d'un combat pour un joueur, chez l'hôte : `outcome` (BattleEngine.Outcome, de son
+## point de vue) et le moteur, pour qui veut en tirer quelque chose (expéditions : Balls
+## lancées, dresseurs battus).
 signal battle_finished(peer_id: int, outcome: int, engine: BattleEngine, trainer: TrainerData)
 
-var _battles := {}  # identifiant réseau -> {"engine": BattleEngine, "trainer": TrainerData}
+var _battles := {}  # identifiant de combat -> BattleMode
+var _peer_battle := {}  # identifiant réseau d'un joueur -> identifiant de son combat
+var _next_battle_id := 1
 var _screen: BattleScreen
 ## Soins demandés par le joueur de cet ordinateur : il attend la réponse de l'hôte, puis
 ## la fin du fondu au noir (heure de la demande en ms, 0 : aucun soin en cours).
@@ -24,6 +29,25 @@ const HEAL_TIMEOUT_MS := 4000
 ## Durée pendant laquelle l'écran reste noir, le temps des soins.
 const HEAL_BLACK_TIME := 0.35
 const HEAL_FADE_TIME := 0.2
+
+## Données des joueurs pour les modes de combat (voir BattlePlayers).
+var players := ServicePlayers.new(self)
+
+
+class ServicePlayers extends BattlePlayers:
+	var _service: BattleService
+
+	func _init(service: BattleService) -> void:
+		_service = service
+
+	func data(peer: int) -> PlayerData:
+		return _service.player_data(peer)
+
+	func save(peer: int) -> void:
+		_service.save(peer)
+
+	func location_of(peer: int) -> String:
+		return _service.location_of(peer)
 
 
 func _enter_tree() -> void:
@@ -37,9 +61,10 @@ func _ready() -> void:
 	if _screen == null:
 		push_error("BattleService : aucun BattleScreen dans la scène")
 		return
-	_screen.action_chosen.connect(_on_action_chosen)
+	_screen.actions_chosen.connect(_on_actions_chosen)
 	_screen.replacement_chosen.connect(_on_replacement_chosen)
 	_screen.move_choice_made.connect(_on_move_choice_made)
+	_screen.watched.connect(_on_watched)
 
 
 ## Vrai si ce joueur est en combat (chez l'hôte : d'après les combats en cours).
@@ -47,7 +72,7 @@ func is_in_battle(peer_id: int) -> bool:
 	# Le joueur de cet ordinateur reste en combat tant que l'écran joue la fin du combat.
 	if peer_id == multiplayer.get_unique_id() and _screen != null and _screen.is_open():
 		return true
-	return multiplayer.is_server() and _battles.has(peer_id)
+	return multiplayer.is_server() and _peer_battle.has(peer_id)
 
 
 ## Données d'un joueur (chez l'hôte uniquement), ou null.
@@ -55,10 +80,20 @@ func player_data(peer_id: int) -> PlayerData:
 	return Game.profiles.data(peer_id) if Game.profiles != null else null
 
 
-## Demande un combat contre le dresseur représenté par ce PNJ.
+## Chez l'hôte : enregistre les données d'un joueur.
+func save(peer_id: int) -> void:
+	if Game.profiles != null and player_data(peer_id) != null:
+		Game.profiles.save(peer_id)
+
+
+## Demande un combat contre le dresseur représenté par ce PNJ. Un dresseur de combat
+## double ou de raid passe par BattleLobby, qui invite les joueurs proches.
 func request_trainer_battle(npc: Npc) -> void:
 	if npc == null or npc.trainer == null:
 		push_error("BattleService : ce PNJ n'est pas un dresseur")
+		return
+	if npc.trainer.format != TrainerData.Format.SINGLE and Game.lobby != null:
+		Game.lobby.request_trainer_group(npc)
 		return
 	if multiplayer.is_server():
 		_start_trainer_battle(multiplayer.get_unique_id(), npc)
@@ -93,7 +128,7 @@ func _request_heal() -> void:
 
 
 func _heal(peer_id: int) -> void:
-	if _battles.has(peer_id):
+	if _peer_battle.has(peer_id):
 		return
 	var data := player_data(peer_id)
 	if data == null:
@@ -130,191 +165,188 @@ func _request_trainer_battle(npc_path: NodePath) -> void:
 
 
 func _start_trainer_battle(peer_id: int, npc: Npc) -> void:
-	if _battles.has(peer_id) or npc.trainer == null or not npc.can_battle(peer_id):
+	if _peer_battle.has(peer_id) or npc.trainer == null or not npc.can_battle(peer_id):
 		return
-	if not _is_next_to(peer_id, npc):
+	if not is_next_to(peer_id, npc):
 		push_warning("BattleService : le joueur %d n'est pas à côté de %s" % [peer_id, npc.display_name])
 		return
 	start_trainer_battle(peer_id, npc.trainer)
 
 
-## Chez l'hôte : combat de ce joueur contre un dresseur (ses conditions, comme la
-## proximité, sont vérifiées par l'appelant).
+## Chez l'hôte : combat de ce joueur, seul, contre un dresseur (simple ou double selon
+## son format ; ses conditions, comme la proximité, sont vérifiées par l'appelant).
 func start_trainer_battle(peer_id: int, trainer: TrainerData) -> bool:
-	var problems := trainer.validate()
-	if not problems.is_empty():
-		push_error("BattleService : dresseur %s invalide : %s" % [trainer.name, ", ".join(problems)])
+	if not _trainer_is_valid(trainer):
 		return false
-	# Le dresseur se bat avec une copie de son équipe : il est en pleine forme à chaque combat.
-	var team: Array[PokemonInstance] = []
-	for pokemon in trainer.team:
-		team.append(pokemon.duplicate(true))
-	return _start(peer_id, team, trainer.full_name(), BattleAI.create(trainer.ai), trainer, false, -1)
+	if trainer.format == TrainerData.Format.RAID:
+		push_warning("BattleService : %s mène un raid, il se lance par BattleLobby" % trainer.name)
+		return false
+	var mode: BattleMode = DoubleBattleMode.against_trainer(trainer) if trainer.format == TrainerData.Format.DOUBLE \
+		else SingleBattleMode.against_trainer(trainer)
+	return start_battle(mode, [peer_id])
 
 
 ## Chez l'hôte : combat de ce joueur contre un Pokémon sauvage. `balls_left` : Balls
 ## qu'il peut encore lancer (-1 : sans limite).
 func start_wild_battle(peer_id: int, wild: PokemonInstance, balls_left := -1) -> bool:
-	var team: Array[PokemonInstance] = [wild]
-	return _start(peer_id, team, "", BattleAI.create(&"random"), null, true, balls_left)
+	return start_battle(SingleBattleMode.against_wild(wild, balls_left), [peer_id])
 
 
-func _start(peer_id: int, foe_team: Array[PokemonInstance], foe_name: String, ai: BattleAI, trainer: TrainerData,
-		wild: bool, balls_left: int) -> bool:
-	if _battles.has(peer_id):
+## Chez l'hôte : lance un combat de ce mode entre ces joueurs (chacun reçoit son écran).
+## Faux si l'un d'eux est déjà en combat ou n'a plus de Pokémon en forme (il est prévenu).
+func start_battle(mode: BattleMode, peers: Array[int]) -> bool:
+	if not multiplayer.is_server() or peers.is_empty():
 		return false
-	var data := player_data(peer_id)
-	if data == null:
+	for peer in peers:
+		if _peer_battle.has(peer):
+			return false
+		var data := player_data(peer)
+		if data == null:
+			return false
+		if not data.has_usable_pokemon():
+			_send_to(peer, &"_show_notice", ["Tes Pokémon sont trop fatigués pour se battre."])
+			return false
+	var error := mode.build(players, peers)
+	if not error.is_empty():
+		push_warning("BattleService : %s impossible : %s" % [mode.mode_name(), error])
+		for peer in peers:
+			_send_to(peer, &"_show_notice", [error])
 		return false
-	if not data.has_usable_pokemon():
-		_send_to(peer_id, &"_show_notice", ["Tes Pokémon sont trop fatigués pour se battre."])
-		return false
-	var engine := BattleEngine.new()
-	engine.is_wild = wild
-	engine.can_run = wild
-	var own := engine.add_side("Joueur %d" % peer_id, data.party, true)
-	var foe := engine.add_side(foe_name, foe_team, false, ai)
-	if own == null or foe == null:
-		return false
-	own.peer_id = peer_id
-	own.bag = data.bag
-	own.balls_left = balls_left
-	foe.trainer = trainer
-	engine.start()
-	_battles[peer_id] = {"engine": engine, "trainer": trainer}
-	_flush(peer_id, true)
+	var id := _next_battle_id
+	_next_battle_id += 1
+	_battles[id] = mode
+	for peer in mode.peers():
+		_peer_battle[peer] = id
+	_flush(id, true)
 	return true
 
 
-func _handle_action(peer_id: int, action_data: Dictionary) -> void:
-	var battle: Dictionary = _battles.get(peer_id, {})
-	if battle.is_empty():
-		return
-	var engine: BattleEngine = battle["engine"]
-	var action := BattleAction.from_dict(action_data)
-	if action == null:
-		return
-	action.side = 0  # un joueur ne joue que pour son propre camp
-	var refused := engine.submit_action(action)
-	if not refused.is_empty():
-		engine.emit(&"say", {"text": refused})
-	_flush(peer_id, false)
+## Mode du combat de ce joueur (chez l'hôte), ou null.
+func battle_of(peer_id: int) -> BattleMode:
+	return _battles.get(_peer_battle.get(peer_id, 0))
 
 
-func _handle_replacement(peer_id: int, team_index: int) -> void:
-	var battle: Dictionary = _battles.get(peer_id, {})
-	if battle.is_empty():
+func _trainer_is_valid(trainer: TrainerData) -> bool:
+	var problems := trainer.validate()
+	if not problems.is_empty():
+		push_error("BattleService : dresseur %s invalide : %s" % [trainer.name, ", ".join(problems)])
+		return false
+	return true
+
+
+func _handle_actions(peer_id: int, actions: Array) -> void:
+	var mode := battle_of(peer_id)
+	if mode == null or not mode.side_of.has(peer_id):
 		return
-	var engine: BattleEngine = battle["engine"]
-	var refused := engine.submit_replacement(0, team_index)
+	var side: int = mode.side_of[peer_id]
+	for data in actions:
+		if not data is Dictionary:
+			continue
+		var action := BattleAction.from_dict(data)
+		if action == null:
+			continue
+		action.side = side  # un joueur ne joue que pour son propre camp
+		var refused := mode.engine.submit_action(action)
+		if not refused.is_empty():
+			mode.engine.emit(&"say", {"text": refused, "to_side": side})
+	_flush(_peer_battle[peer_id], false)
+
+
+func _handle_replacement(peer_id: int, team_index: int, place: int) -> void:
+	var mode := battle_of(peer_id)
+	if mode == null or not mode.side_of.has(peer_id):
+		return
+	var side: int = mode.side_of[peer_id]
+	var refused := mode.engine.submit_replacement(side, team_index, place)
 	if not refused.is_empty():
-		engine.emit(&"say", {"text": refused})
-	_flush(peer_id, false)
+		mode.engine.emit(&"say", {"text": refused, "to_side": side})
+	_flush(_peer_battle[peer_id], false)
 
 
 func _handle_move_choice(peer_id: int, forget_index: int) -> void:
-	var battle: Dictionary = _battles.get(peer_id, {})
-	if battle.is_empty():
+	var mode := battle_of(peer_id)
+	if mode == null or not mode.side_of.has(peer_id):
 		return
-	var engine: BattleEngine = battle["engine"]
-	var refused := engine.submit_move_choice(0, forget_index)
+	var side: int = mode.side_of[peer_id]
+	var refused := mode.engine.submit_move_choice(side, forget_index)
 	if not refused.is_empty():
-		engine.emit(&"say", {"text": refused})
-	elif engine.phase == BattleEngine.Phase.FINISHED:
-		Game.profiles.save(peer_id)
-	_flush(peer_id, false)
+		mode.engine.emit(&"say", {"text": refused, "to_side": side})
+	elif mode.engine.phase == BattleEngine.Phase.FINISHED:
+		save(peer_id)
+	_flush(_peer_battle[peer_id], false)
 
 
-## Envoie au joueur les évènements produits et l'état à jour ; termine le combat s'il
-## est fini (une fois choisies les attaques à apprendre après le combat).
-func _flush(peer_id: int, opening: bool) -> void:
-	var battle: Dictionary = _battles[peer_id]
-	var engine: BattleEngine = battle["engine"]
-	if engine.phase == BattleEngine.Phase.FINISHED and not battle.get("concluded", false):
-		battle["concluded"] = true
-		_conclude(peer_id, battle)
-	var events := engine.take_events()
-	var snapshot := engine.snapshot(0)
-	var trainer_look := _trainer_look(battle["trainer"]) if opening else {}
-	if engine.phase == BattleEngine.Phase.FINISHED and not engine.has_move_offers():
-		_battles.erase(peer_id)
-		battle_finished.emit(peer_id, engine.outcome, engine, battle["trainer"])
-	_send_to(peer_id, &"_receive_battle", [opening, snapshot, events, trainer_look])
-
-
-## Ce qu'il faut au joueur pour dessiner le dresseur adverse (vide : Pokémon sauvage). Un
-## dresseur créé en jeu (expéditions) n'a pas de fichier : on envoie son sprite.
-static func _trainer_look(trainer: TrainerData) -> Dictionary:
-	if trainer == null or trainer.battle_sheet == null:
-		return {}
-	return {"name": trainer.full_name(), "sheet": trainer.battle_sheet.resource_path, "region": trainer.front_region,
-		"colors": trainer.sheet_background_colors}
-
-
-## Fin du combat : argent gagné, répliques du dresseur, Pokémon capturé, évolutions,
-## soins après une défaite.
-func _conclude(peer_id: int, battle: Dictionary) -> void:
-	var engine: BattleEngine = battle["engine"]
-	var trainer: TrainerData = battle["trainer"]
-	var data := player_data(peer_id)
-	if data == null:
+## Envoie à chaque joueur du combat les évènements produits et son état à jour ; termine
+## le combat s'il est fini (pour chaque joueur, une fois choisies ses attaques à
+## apprendre après le combat).
+func _flush(battle_id: int, opening: bool) -> void:
+	var mode: BattleMode = _battles.get(battle_id)
+	if mode == null:
 		return
-	match engine.outcome:
-		BattleEngine.Outcome.WIN:
-			if trainer != null:
-				engine.emit(&"say", {"text": "Vous avez battu %s !" % trainer.full_name()})
-				if not trainer.defeat_line.is_empty():
-					engine.emit(&"say", {"text": trainer.defeat_line})
-				if trainer.prize_money > 0:
-					data.money += trainer.prize_money
-					engine.emit(&"say", {"text": "Vous remportez %d Pokédollars." % trainer.prize_money})
-		BattleEngine.Outcome.CAUGHT:
-			var pokemon := engine.caught
-			pokemon.original_trainer = data.player_name
-			pokemon.met_level = pokemon.level
-			if pokemon.met_location.is_empty():
-				pokemon.met_location = _location_of(peer_id)
-			engine.emit(&"say", {"text": "Et hop ! %s est attrapé !" % pokemon.display_name()})
-			engine.emit(&"say", {"text": data.receive_pokemon(pokemon)})
-		BattleEngine.Outcome.LOSS:
-			if trainer != null and not trainer.victory_line.is_empty():
-				engine.emit(&"say", {"text": trainer.victory_line})
-			engine.emit(&"say", {"text": "Vous n'avez plus de Pokémon en forme… Vos Pokémon sont soignés."})
-			data.heal_party()
-	if engine.outcome != BattleEngine.Outcome.CANCELLED:
-		_evolve(engine, data)
-		engine.open_move_offers()
-	Game.profiles.save(peer_id)
+	var engine := mode.engine
+	if engine.phase == BattleEngine.Phase.FINISHED and not mode.concluded:
+		mode.concluded = true
+		mode.conclude(players)
+	var events := engine.take_events()
+	var look := mode.trainer_look() if opening else {}
+	var finished := engine.phase == BattleEngine.Phase.FINISHED
+	# À plusieurs joueurs, chacun regarde les évènements à son rythme : les menus ne
+	# s'ouvrent qu'une fois que tous ont fini (voir _handle_watched).
+	var sync := 0
+	var watchers := mode.peers().filter(func(p: int) -> bool: return not p in mode.released)
+	if not finished and watchers.size() > 1 and events.any(func(e: Dictionary) -> bool: return not e.has("to_side")):
+		mode.sync_id += 1
+		sync = mode.sync_id
+		mode.watching.assign(watchers)
+	for peer in mode.peers():
+		if peer in mode.released:
+			continue  # son écran est déjà refermé
+		var side: int = mode.side_of[peer]
+		var snapshot := engine.snapshot(side)
+		snapshot["layout"] = mode.layout()
+		snapshot["sync"] = sync
+		if finished and not engine.has_move_offers_for(side):
+			_release(mode, peer)
+		_send_to(peer, &"_receive_battle", [opening, snapshot, events, look])
+	if finished and not engine.has_move_offers():
+		for peer in mode.peers():
+			if not peer in mode.released:
+				_release(mode, peer)
+		_battles.erase(battle_id)
 
 
-## Après le combat, les Pokémon qui ont monté de niveau évoluent s'ils le peuvent
-## (niveau atteint ou bonheur suffisant). Les attaques de leur nouvelle espèce qu'ils
-## n'ont pas la place d'apprendre sont proposées au joueur.
-func _evolve(engine: BattleEngine, data: PlayerData) -> void:
-	for pokemon in engine.leveled_up:
-		if not pokemon in data.party or pokemon.is_fainted():
-			continue
-		var next := pokemon.ready_evolution()
-		if next == null:
-			continue
-		var before := pokemon.display_name()
-		engine.emit(&"evolution", {"from": pokemon.species.resource_path, "to": next.resource_path, "name": before})
-		var learned := pokemon.evolve_into(next)
-		engine.emit(&"say", {"text": "Félicitations ! Votre %s a évolué en %s !" % [before, next.name]})
-		for move in learned:
-			engine.emit(&"say", {"text": "%s apprend %s !" % [pokemon.display_name(), move.name]})
-		for move in pokemon.unlearned_moves_at_level():
-			engine.offer_move(pokemon, move)
+## Ce joueur a fini de regarder le lot `sync` : quand tous l'ont fini, les écrans
+## passent ensemble aux choix. `mode` : à donner si le joueur n'est plus inscrit.
+func _handle_watched(peer_id: int, sync: int, mode: BattleMode = null) -> void:
+	if mode == null:
+		mode = battle_of(peer_id)
+	if mode == null or sync != mode.sync_id or not mode.watching.has(peer_id):
+		return
+	mode.watching.erase(peer_id)
+	if not mode.watching.is_empty():
+		return
+	for peer in mode.peers():
+		if not peer in mode.released:
+			_send_to(peer, &"_sync_go", [sync])
+
+
+## Le combat est fini pour ce joueur : il peut repartir explorer.
+func _release(mode: BattleMode, peer: int) -> void:
+	mode.released.append(peer)
+	_peer_battle.erase(peer)
+	var side: int = mode.side_of[peer]
+	battle_finished.emit(peer, mode.engine.outcome_for(side), mode.engine, mode.trainer)
 
 
 ## Nom du lieu où se trouve le joueur (lieu de capture).
-func _location_of(peer_id: int) -> String:
+func location_of(peer_id: int) -> String:
 	var player := Game.world.player(peer_id) if Game.world != null else null
 	var here := player.current_map() if player != null else null
 	return here.display_name if here != null and "display_name" in here and not here.display_name.is_empty() else ""
 
 
-func _is_next_to(peer_id: int, npc: Npc) -> bool:
+## Vrai si le joueur est sur la même carte que ce PNJ, juste à côté.
+func is_next_to(peer_id: int, npc: Npc) -> bool:
 	var player := Game.world.player(peer_id) if Game.world != null else null
 	if player == null or player.map_id != npc.current_map().map_id:
 		return false
@@ -322,17 +354,29 @@ func _is_next_to(peer_id: int, npc: Npc) -> bool:
 
 
 func _on_session_ended() -> void:
-	for battle in _battles.values():
-		(battle["engine"] as BattleEngine).cancel()
+	for mode: BattleMode in _battles.values():
+		mode.engine.cancel()
 	_battles.clear()
+	_peer_battle.clear()
 	if _screen != null:
 		_screen.force_close()
 
 
 func _on_peer_disconnected(peer_id: int) -> void:
-	if _battles.has(peer_id):
-		(_battles[peer_id]["engine"] as BattleEngine).cancel()
-		_battles.erase(peer_id)
+	var id: int = _peer_battle.get(peer_id, 0)
+	var mode: BattleMode = _battles.get(id)
+	_peer_battle.erase(peer_id)
+	if mode == null:
+		return
+	mode.on_peer_left(players, peer_id)
+	mode.side_of.erase(peer_id)
+	if mode.watching.has(peer_id):
+		_handle_watched(peer_id, mode.sync_id, mode)
+	if mode.peers().is_empty() or mode.peers().all(func(p: int) -> bool: return p in mode.released):
+		mode.engine.cancel()
+		_battles.erase(id)
+		return
+	_flush(id, false)
 
 
 # --- Communication -------------------------------------------------------------------
@@ -363,34 +407,53 @@ func _receive_battle(opening: bool, snapshot: Dictionary, events: Array, trainer
 
 
 @rpc("authority", "call_remote", "reliable")
+func _sync_go(sync: int) -> void:
+	if _screen != null:
+		_screen.sync_go(sync)
+
+
+func _on_watched(sync: int) -> void:
+	if multiplayer.is_server():
+		_handle_watched(multiplayer.get_unique_id(), sync)
+	else:
+		_submit_watched.rpc_id(1, sync)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _submit_watched(sync: int) -> void:
+	if multiplayer.is_server():
+		_handle_watched(multiplayer.get_remote_sender_id(), sync)
+
+
+@rpc("authority", "call_remote", "reliable")
 func _show_notice(text: String) -> void:
 	Events.message_requested.emit("", PackedStringArray([text]))
 
 
-func _on_action_chosen(action: Dictionary) -> void:
+func _on_actions_chosen(actions: Array) -> void:
 	if multiplayer.is_server():
-		_handle_action(multiplayer.get_unique_id(), action)
+		_handle_actions(multiplayer.get_unique_id(), actions)
 	else:
-		_submit_action.rpc_id(1, action)
+		_submit_actions.rpc_id(1, actions)
 
 
-func _on_replacement_chosen(team_index: int) -> void:
+func _on_replacement_chosen(team_index: int, place: int) -> void:
 	if multiplayer.is_server():
-		_handle_replacement(multiplayer.get_unique_id(), team_index)
+		_handle_replacement(multiplayer.get_unique_id(), team_index, place)
 	else:
-		_submit_replacement.rpc_id(1, team_index)
+		_submit_replacement.rpc_id(1, team_index, place)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _submit_action(action: Dictionary) -> void:
+func _submit_actions(actions: Array) -> void:
 	if multiplayer.is_server():
-		_handle_action(multiplayer.get_remote_sender_id(), action)
+		_handle_actions(multiplayer.get_remote_sender_id(), actions)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _submit_replacement(team_index: int) -> void:
+func _submit_replacement(team_index: int, place: int) -> void:
 	if multiplayer.is_server():
-		_handle_replacement(multiplayer.get_remote_sender_id(), team_index)
+		_handle_replacement(multiplayer.get_remote_sender_id(), team_index, place)
 
 
 func _on_move_choice_made(forget_index: int) -> void:

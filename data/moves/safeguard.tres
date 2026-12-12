@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 25
 priority = 0
+target = 10
 description = "Crée un champ protecteur qui empêche toutes les altérations de statut pendant cinq tours."

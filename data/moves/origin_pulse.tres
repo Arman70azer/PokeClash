@@ -12,4 +12,5 @@ power = 110
 accuracy = 85
 pp = 10
 priority = 0
+target = 4
 description = "D'innombrables rayons lumineux d'un bleu étincelant s'abattent sur la cible."

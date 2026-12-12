@@ -8,6 +8,8 @@ var source: PokemonInstance
 var side := 0
 ## Place dans l'équipe de son camp.
 var team_index := 0
+## Place qu'il occupe sur le terrain (voir BattleSide.active_slots), ou -1 en réserve.
+var slot := -1
 
 var species: PokemonSpecies
 var name := ""
@@ -30,9 +32,11 @@ var held_item: ItemData
 var faint_announced := false
 ## Vrai s'il a déjà été envoyé au combat.
 var has_battled := false
-## Pokémon adverses (place dans l'équipe d'en face) qui l'ont affronté : ils se partagent
-## l'expérience quand il est mis K.O.
-var fought_by: Array[int] = []
+## Pokémon adverses qui l'ont affronté, Vector2i(camp, place dans l'équipe) : ceux de
+## chaque joueur se partagent l'expérience quand il est mis K.O.
+var fought_by: Array[Vector2i] = []
+## Niveau de statistique le plus bas permis (les boss de raid résistent aux baisses).
+var min_stage := -6
 
 
 static func from_instance(instance: PokemonInstance, p_side: int, p_index: int, rules: BattleRules) -> BattlePokemon:

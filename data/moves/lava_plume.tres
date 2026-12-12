@@ -19,5 +19,6 @@ power = 80
 accuracy = 100
 pp = 15
 priority = 0
+target = 5
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Des boules de feu s'abattent sur tous les Pokémon autour du lanceur. Peut aussi les brûler."

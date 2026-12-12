@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 0
+target = 11
 description = "Lance des pierres flottantes autour de l'ennemi, qui blessent tout adversaire entrant au combat."

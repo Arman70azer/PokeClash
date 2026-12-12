@@ -12,4 +12,5 @@ power = 120
 accuracy = 100
 pp = 10
 priority = 0
+target = 5
 description = "Cette capacité ne peut pas être utilisée. Il est recommandé de l'oublier, même s'il sera impossible de se la remémorer une fois oubliée."

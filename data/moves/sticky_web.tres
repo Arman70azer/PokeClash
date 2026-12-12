@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 0
+target = 11
 description = "Déploie une toile visqueuse autour de l'ennemi qui ralentit la Vitesse de tout adversaire entrant au combat."

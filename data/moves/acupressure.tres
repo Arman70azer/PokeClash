@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 30
 priority = 0
+target = 3
 description = "Le lanceur utilise sa connaissance des points de pression pour beaucoup augmenter une stat."

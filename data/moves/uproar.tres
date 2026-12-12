@@ -12,4 +12,5 @@ power = 90
 accuracy = 100
 pp = 10
 priority = 0
+target = 6
 description = "Le lanceur attaque en rugissant durant trois tours. Pendant ce temps, aucun Pokémon ne peut s'endormir."

@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 3
+target = 10
 description = "Utilise une force mystérieuse pour protéger l'équipe des capacités de statut. Ne protège pas des autres capacités."

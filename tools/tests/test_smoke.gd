@@ -163,7 +163,7 @@ func _run() -> void:
 	town = world.map(&"accumula")
 	var lyra = null
 	for npc in get_nodes_in_group("npcs"):
-		if npc.trainer != null:
+		if npc.trainer != null and npc.trainer.format == TrainerData.Format.SINGLE:
 			lyra = npc
 	_check(lyra != null, "Lyra est sur la carte")
 	if lyra != null:
@@ -238,19 +238,19 @@ func _test_expedition(player: Node, world: Node) -> void:
 	var balls_before: int = data.bag.count(load("res://data/items/poke_ball.tres"))
 	var party_before: int = data.party.size() + data.storage.count()
 	for i in 30:
-		if not service._battles.has(player.peer_id):
+		if service.battle_of(player.peer_id) == null:
 			break
-		var engine = service._battles[player.peer_id]["engine"]
+		var engine = service.battle_of(player.peer_id).engine
 		engine.sides[1].active().hp = 1
-		service._handle_action(player.peer_id, {"kind": 2, "item": "poke_ball", "team_index": -1})
+		service._handle_actions(player.peer_id, [{"kind": 2, "item": "poke_ball", "team_index": -1}])
 		await _frames(1)
 	var thrown: int = balls_before - data.bag.count(load("res://data/items/poke_ball.tres"))
 	_check(thrown >= 1, "des Poké Balls du sac ont été lancées (%d)" % thrown)
 	_check(expeditions._balls[player.peer_id] == expeditions.BALL_LIMIT - thrown, "les lancers restants sont comptés")
 	_check(data.party.size() + data.storage.count() == party_before + 1, "le Pokémon capturé rejoint l'équipe")
 	var caught = data.party.back()
-	_check(caught.species.types.has(11) and caught.met_location == "Forêt" and caught.original_trainer == TEST_NAME,
-		"Pokémon Insecte capturé, avec son lieu de capture")
+	_check(WildPokemon.zone_species(expeditions.biome()).has(caught.species.id) and caught.met_location == "Forêt" \
+		and caught.original_trainer == TEST_NAME, "Pokémon de la forêt capturé, avec son lieu de capture")
 	# L'écran de combat attend qu'on fasse défiler ses messages : on le ferme.
 	game.battle_screen.force_close()
 	_close_dialogue()

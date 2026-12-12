@@ -5,9 +5,22 @@ extends Resource
 ## liste d'effets (MoveEffect) : une nouvelle attaque se crée en général sans code.
 
 enum Category {PHYSICAL, SPECIAL, STATUS}
+## Cibles possibles (génération 5, voir Targeting). Les valeurs déjà enregistrées dans
+## les fichiers .tres (0 et 1) ne changent pas : ne jamais réordonner.
 enum Target {
-	OPPONENT,  ## le Pokémon adverse
-	USER,      ## le lanceur lui-même
+	OPPONENT,         ## un Pokémon choisi (un adversaire par défaut)
+	USER,             ## le lanceur lui-même
+	ALLY,             ## un allié (Coup d'Main...)
+	USER_OR_ALLY,     ## le lanceur ou un allié (Acupression)
+	ALL_OPPONENTS,    ## tous les adversaires (Tranch'Herbe, Rugissement...) : attaque de zone
+	ALL_OTHERS,       ## tous les autres Pokémon, alliés compris (Séisme, Surf...) : attaque de zone
+	RANDOM_OPPONENT,  ## un adversaire au hasard (Mania, Danse-Fleur...)
+	USER_AND_ALLIES,  ## le lanceur et ses alliés
+	ALL_ALLIES,       ## les alliés du lanceur
+	ALL,              ## tout le terrain (Requiem...)
+	USER_FIELD,       ## le côté du lanceur (Protection, Mur Lumière...)
+	OPPONENT_FIELD,   ## le côté adverse (Picots...)
+	ENTIRE_FIELD,     ## tout le terrain (météo, Buée Noire...)
 }
 
 const CATEGORY_NAMES := ["Physique", "Spéciale", "Statut"]

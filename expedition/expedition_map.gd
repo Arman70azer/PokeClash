@@ -62,7 +62,7 @@ func _add_trainers(biome: ExpeditionBiome, layout: ZoneLayout, seed: int, level:
 		var best := 1
 		for n in rng.randi_range(TEAM_SIZE.x, TEAM_SIZE.y):
 			var pokemon_level := clampi(level + rng.randi_range(-2, 1), 2, 100)
-			var pokemon := WildPokemon.create(biome.type, pokemon_level, rng)
+			var pokemon := WildPokemon.create(biome, pokemon_level, rng, level)
 			if pokemon != null:
 				team.append(pokemon)
 				best = maxi(best, pokemon_level)
@@ -83,6 +83,6 @@ func _add_trainers(biome: ExpeditionBiome, layout: ZoneLayout, seed: int, level:
 		npc.wander_radius = 0
 		npc.looks_around = false
 		npc.trainer = data
-		npc.lines = PackedStringArray(["Hé ! Tu es venu chercher des Pokémon %s ? Voyons ce que tu vaux !" % PokemonType.type_name(biome.type)])
+		npc.lines = PackedStringArray(["Hé ! Tu viens explorer la zone %s ? Voyons ce que tu vaux !" % biome.name])
 		npc.defeated_lines = PackedStringArray(["Bien joué tout à l'heure. Bonne chance pour la suite !"])
 		$Objects.add_child(npc)

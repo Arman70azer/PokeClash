@@ -19,5 +19,6 @@ power = 65
 accuracy = 95
 pp = 10
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Un souffle de vent qui congèle tout sur son passage s'abat sur l'ennemi. Réduit aussi sa Vitesse."

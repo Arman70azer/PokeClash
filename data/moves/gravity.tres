@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 5
 priority = 0
+target = 12
 description = "Pendant cinq tours, les Pokémon Vol ou qui ont Lévitation deviennent sensibles aux capacités Sol, et les capacités volantes deviennent inutilisables."

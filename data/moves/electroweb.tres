@@ -19,5 +19,6 @@ power = 55
 accuracy = 95
 pp = 15
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Attrape l'ennemi dans un filet électrique. Baisse aussi la Vitesse de l'ennemi."

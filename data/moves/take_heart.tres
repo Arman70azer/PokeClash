@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 0
+target = 8
 description = "Le lanceur fait preuve de bravoure pour soigner ses altérations de statut et augmenter son Attaque Spéciale ainsi que sa Défense Spéciale."

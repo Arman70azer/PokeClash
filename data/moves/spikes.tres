@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 0
+target = 11
 description = "Le lanceur disperse des piquants sur le sol pour blesser tout ennemi qui entre au combat."

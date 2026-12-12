@@ -18,5 +18,6 @@ power = 0
 accuracy = 50
 pp = 10
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "L'ennemi est plongé dans les ténèbres. Il tombe dans un profond sommeil."

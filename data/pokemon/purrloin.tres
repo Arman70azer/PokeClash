@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/purrloin.png" id="battle"]
 [ext_resource type="Script" path="res://battle/data/evolution_data.gd" id="evolution"]
 [ext_resource type="Resource" path="res://data/moves/scratch.tres" id="m10"]
 [ext_resource type="Resource" path="res://data/moves/growl.tres" id="m45"]
@@ -106,5 +107,12 @@ base_experience = 56
 catch_rate = 255
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 58, 51)
+back_region = Rect2i(0, 51, 58, 51)
+animation_frame_offset = Vector2i(58, 0)
+animation_columns = 29
+front_animation = PackedInt32Array(0, 140, 1, 140, 2, 140, 3, 70, 4, 140, 5, 140, 6, 70, 7, 140, 8, 70, 9, 140, 10, 140, 11, 140, 12, 140, 13, 70, 14, 140, 15, 140, 16, 70, 7, 140, 8, 70, 9, 140, 10, 140, 17, 140, 18, 70, 19, 140, 20, 70, 21, 140, 22, 140, 23, 70, 24, 140, 25, 70, 26, 140, 27, 70, 28, 70)
+back_animation = PackedInt32Array(0, 200, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 4, 100, 3, 100, 2, 100, 1, 100, 0, 200, 6, 100, 7, 100, 8, 100, 9, 100, 10, 100, 11, 100, 12, 100, 13, 100, 14, 100, 15, 100, 16, 100, 17, 100, 18, 100, 19, 100, 20, 100, 21, 100, 22, 100, 23, 100, 24, 100, 25, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(541, 816, 32, 32)

@@ -12,4 +12,5 @@ power = 90
 accuracy = 100
 pp = 10
 priority = 0
+target = 4
 description = "Le lanceur pousse un cri dont l'écho terrifiant a le pouvoir d'infliger des dégâts à l'ennemi."

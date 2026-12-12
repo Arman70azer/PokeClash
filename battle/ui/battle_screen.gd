@@ -2,15 +2,28 @@ class_name BattleScreen
 extends Control
 ## Écran de combat du joueur de cet ordinateur. Il ne calcule rien : il joue les
 ## évènements envoyés par l'hôte (messages, animations, barres de PV), puis propose les
-## choix (commandes, attaques, équipe, sac) et renvoie l'action choisie.
+## choix (commandes, attaques, cible, équipe, sac) et renvoie les actions choisies.
 ##
 ## Entrée : l'écran clignote, des bandes noires le couvrent, puis s'ouvrent sur le
 ## terrain où glissent les dresseurs. Sortie : même fondu, puis retour au monde.
 ## États : INTRO, PLAYING (évènements en cours), CHOOSING (un menu est ouvert), WAITING
-## (action envoyée, en attente du tour suivant), OUTRO, CLOSED.
+## (actions envoyées, en attente du tour suivant), OUTRO, CLOSED.
+##
+## À plusieurs joueurs, l'hôte numérote les lots d'évènements à regarder ensemble
+## (`sync` du snapshot) : une fois le lot joué, l'écran le signale (`watched`) et attend
+## que l'hôte donne le départ (`sync_go`) pour ouvrir ses menus, en même temps que les autres.
+##
+## Plusieurs formats (voir battle/modes/) : l'écran se place du point de vue du camp du
+## joueur (`own_side`) ; ses alliés sont au premier plan, les adversaires au fond. En
+## combat double, le joueur choisit une action pour chacune de ses places (« cancel »
+## revient à la place précédente), et la cible d'une attaque quand il y a le choix.
 
-signal action_chosen(action: Dictionary)
-signal replacement_chosen(team_index: int)
+## Actions choisies pour ce tour (une par place du joueur), en dictionnaires BattleAction.
+signal actions_chosen(actions: Array)
+## Pokémon envoyé après un K.O. : index dans l'équipe, et place à remplir.
+signal replacement_chosen(team_index: int, place: int)
+## Le lot d'évènements `sync` a été joué en entier (combats à plusieurs joueurs).
+signal watched(sync: int)
 ## Attaque à oublier pour apprendre la nouvelle (0 à 3), ou -1 : ne pas l'apprendre.
 signal move_choice_made(forget_index: int)
 signal closed(outcome: int)
@@ -19,29 +32,46 @@ enum State {CLOSED, INTRO, PLAYING, CHOOSING, WAITING, OUTRO}
 
 const PLAYER_BOX := Vector2(226, 150)
 const OPPONENT_BOX := Vector2(4, 8)
+## Cadres en combat double : [côté du joueur, côté adverse], par position.
+const DOUBLE_BOXES := [[Vector2(226, 118), Vector2(226, 158)], [Vector2(4, 4), Vector2(4, 38)]]
+## Raid : le boss en haut, les alliés en colonne dessous ; le Pokémon du joueur à sa place.
+const RAID_FOE_BOX := Vector2(4, 4)
+const RAID_ALLY_BOXES := [Vector2(4, 40), Vector2(4, 72), Vector2(4, 104)]
 
 var state: State = State.CLOSED
-## Camp du joueur dans le combat (toujours 0 pour l'instant : un combat par joueur).
+## Camp du joueur dans le combat (donné par l'hôte).
 var own_side := 0
 
 var _snapshot := {}
 var _queue: Array = []  # lots [snapshot, évènements] reçus, joués dans l'ordre
 var _ended := false
+## Lot joué dont on attend que tous les joueurs l'aient fini (0 : aucun).
+var _awaiting_sync := 0
 var _outcome := 0
+var _layout: StringName = &"single"
 var _field: BattleField
-var _boxes: Array[BattleInfoBox] = []
+## Cadre de chaque place occupée du terrain (voir BattleField) : place -> BattleInfoBox.
+var _boxes := {}
 var _messages: BattleMessageBox
 var _commands: BattleCommandMenu
 var _moves: BattleMenu
 var _move_info: Control
 var _move_info_label: Label
 var _move_info_type := 0
+var _targets: BattleMenu
 var _party: BattleMenu
 var _bag: BattleMenu
+var _confirm: BattleMenu
 ## Choix de l'attaque à oublier : les attaques connues, puis « ne pas apprendre ».
 var _forget: BattleMenu
 var _transition: BattleTransition
 var _pending_item := ""
+## Places du joueur qui attendent une action ce tour-ci, et actions déjà choisies.
+var _places: Array = []
+var _chosen: Array = []
+var _move_index := -1
+## Cibles proposées par le menu de cible : [camp, place].
+var _target_choices: Array = []
 
 
 func _enter_tree() -> void:
@@ -55,12 +85,6 @@ func _ready() -> void:
 	visible = false
 	_field = BattleField.new()
 	add_child(_field)
-	for side in 2:
-		var box := BattleInfoBox.new()
-		box.is_player = side == own_side
-		box.visible = false
-		add_child(box)
-		_boxes.append(box)
 	_messages = BattleMessageBox.new()
 	_messages.position = Vector2(0, 200)
 	_messages.size = Vector2(352, 64)
@@ -84,6 +108,10 @@ func _ready() -> void:
 	_move_info_label = Label.new()
 	_move_info_label.position = Vector2(8, 6)
 	_move_info.add_child(_move_info_label)
+	_targets = _make_menu(Vector2(0, 200), Vector2(352, 64))
+	_targets.cell_height = 26.0
+	_targets.chosen.connect(_on_target)
+	_targets.cancelled.connect(func() -> void: _on_command(0))
 	_party = _make_menu(Vector2(20, 14), Vector2(312, 180))
 	_party.cell_height = 30.0
 	_party.fit_to_content = true
@@ -93,6 +121,10 @@ func _ready() -> void:
 	_bag.fit_to_content = true
 	_bag.chosen.connect(_on_bag_chosen)
 	_bag.cancelled.connect(_show_commands)
+	_confirm = _make_menu(Vector2(0, 200), Vector2(352, 64))
+	_confirm.cell_height = 26.0
+	_confirm.chosen.connect(_on_confirm)
+	_confirm.cancelled.connect(_show_commands)
 	_forget = _make_menu(Vector2(20, 14), Vector2(312, 180))
 	_forget.cell_height = 30.0
 	_forget.fit_to_content = true
@@ -107,20 +139,23 @@ func is_open() -> bool:
 
 
 ## Ouvre l'écran au début d'un combat. `opponent_trainer` : dresseur adverse (null pour
-## un Pokémon sauvage).
+## un Pokémon sauvage ou un combat entre joueurs).
 func open(snapshot: Dictionary, events: Array, opponent_trainer: TrainerData) -> void:
 	_queue.clear()
 	_ended = false
+	_awaiting_sync = 0
 	_snapshot = snapshot
+	own_side = int(snapshot.get("own_side", 0))
+	_layout = StringName(snapshot.get("layout", &"single"))
 	_queue.append([snapshot, events])
 	state = State.INTRO
 	visible = true
 	_set_scene_visible(false)
 	await _transition.cover()
+	_field.configure(_layout)
 	_field.reset(BattleSprites.player_back(), BattleSprites.trainer(opponent_trainer))
+	_build_boxes()
 	_set_scene_visible(true)
-	for box in _boxes:
-		box.visible = false
 	_messages.show_prompt("")
 	_transition.reveal()
 	await _field.slide_in()
@@ -129,9 +164,23 @@ func open(snapshot: Dictionary, events: Array, opponent_trainer: TrainerData) ->
 
 ## Reçoit de l'hôte la suite du combat : évènements à jouer, puis état à jour.
 func receive(snapshot: Dictionary, events: Array) -> void:
+	# Un autre joueur a choisi : rien à montrer, le menu ouvert reste tel quel.
+	if state == State.CHOOSING and _queue.is_empty() and int(snapshot.get("sync", 0)) == 0 \
+			and not events.any(func(e: Dictionary) -> bool: return int(e.get("to_side", own_side)) == own_side):
+		_snapshot = snapshot
+		return
 	_queue.append([snapshot, events])
 	if state == State.CHOOSING or state == State.WAITING:
 		_play_queue()
+
+
+## L'hôte donne le départ : tous les joueurs ont fini de regarder le lot `sync`.
+func sync_go(sync: int) -> void:
+	if sync != _awaiting_sync:
+		return
+	_awaiting_sync = 0
+	if state == State.WAITING and _queue.is_empty():
+		_after_events()
 
 
 ## Ferme l'écran sans attendre (session quittée...).
@@ -150,9 +199,18 @@ func _play_queue() -> void:
 		for event in batch[1]:
 			if state == State.CLOSED:
 				return
+			# Messages adressés à un autre joueur du combat (récompenses, refus...).
+			if int(event.get("to_side", own_side)) != own_side:
+				continue
 			await _play_event(event)
 		_snapshot = batch[0]
 		_queue.pop_front()
+		if int(_snapshot.get("sync", 0)) != 0:
+			_awaiting_sync = int(_snapshot["sync"])
+	if _awaiting_sync != 0 and not _ended:
+		_wait()
+		watched.emit(_awaiting_sync)
+		return
 	_after_events()
 
 
@@ -165,10 +223,17 @@ func _after_events() -> void:
 	elif _snapshot.get("needs_replacement", false):
 		_open_party(true)
 	elif _snapshot.get("needs_action", false):
+		_places = Array(_snapshot.get("pending_places", [0]))
+		_chosen.clear()
 		_show_commands()
 	else:
-		state = State.WAITING
-		_messages.show_prompt("…")
+		_wait()
+
+
+func _wait() -> void:
+	state = State.WAITING
+	_hide_menus()
+	_messages.show_prompt("En attente des autres joueurs…" if _other_humans() else "…")
 
 
 func _close_with_transition() -> void:
@@ -185,76 +250,162 @@ func _close_with_transition() -> void:
 func _set_scene_visible(shown: bool) -> void:
 	_field.visible = shown
 	_messages.visible = shown
-	for box in _boxes:
+	for box: BattleInfoBox in _boxes.values():
 		box.visible = box.visible and shown
+
+
+# --- Places et cadres ---------------------------------------------------------------
+
+## Place sur le terrain (BattleField) du Pokémon à cette place de ce camp, ou -1.
+func _spot(side: int, place: int) -> int:
+	var sides: Array = _snapshot.get("sides", [])
+	if place < 0 or side < 0 or side >= sides.size():
+		return -1
+	var info: Dictionary = sides[side]
+	var positions: Array = info.get("positions", [0])
+	var position: int = positions[place] if place < positions.size() else place
+	var near: bool = int(info.get("alliance", side)) == _own_alliance()
+	return position if near else BattleField.FAR + position
+
+
+## Place sur le terrain d'un Pokémon référencé par un évènement ({side, place}), ou -1.
+func _spot_of(ref: Dictionary) -> int:
+	return _spot(int(ref.get("side", -1)), int(ref.get("place", 0)))
+
+
+func _own_alliance() -> int:
+	var sides: Array = _snapshot.get("sides", [])
+	return int(sides[own_side].get("alliance", own_side)) if own_side < sides.size() else 0
+
+
+## Vrai si d'autres joueurs humains sont dans le combat.
+func _other_humans() -> bool:
+	var sides: Array = _snapshot.get("sides", [])
+	for i in sides.size():
+		if i != own_side and sides[i].get("human", false):
+			return true
+	return false
+
+
+## Un cadre par place du terrain : détaillé (PV, expérience) pour les Pokémon du joueur,
+## simple pour les autres.
+func _build_boxes() -> void:
+	for box: BattleInfoBox in _boxes.values():
+		box.queue_free()
+	_boxes.clear()
+	var sides: Array = _snapshot.get("sides", [])
+	var ally_row := 0
+	for side in sides.size():
+		var places: Array = sides[side].get("actives", [0])
+		for place in places.size():
+			var spot := _spot(side, place)
+			if spot < 0 or _boxes.has(spot):
+				continue
+			var box := BattleInfoBox.new()
+			box.is_player = side == own_side
+			box.visible = false
+			add_child(box)
+			move_child(box, _field.get_index() + 1)
+			box.set_meta(&"target", _box_position(spot, side == own_side, ally_row))
+			if _layout == &"raid" and BattleField.is_near(spot) and side != own_side:
+				ally_row += 1
+			_boxes[spot] = box
+
+
+func _box_position(spot: int, own: bool, ally_row: int) -> Vector2:
+	var near := BattleField.is_near(spot)
+	var position := spot if near else spot - BattleField.FAR
+	match _layout:
+		&"double":
+			return DOUBLE_BOXES[0 if near else 1][clampi(position, 0, 1)]
+		&"raid":
+			if not near:
+				return RAID_FOE_BOX
+			return PLAYER_BOX if own else RAID_ALLY_BOXES[clampi(ally_row, 0, RAID_ALLY_BOXES.size() - 1)]
+	return PLAYER_BOX if near else OPPONENT_BOX
+
+
+func _box(spot: int) -> BattleInfoBox:
+	return _boxes.get(spot)
 
 
 # --- Évènements ------------------------------------------------------------------------
 
 func _play_event(event: Dictionary) -> void:
-	var texts := BattleText.messages(event, own_side, _side_names())
+	var texts := BattleText.messages(event, own_side, _snapshot.get("sides", []))
+	var spot := _spot_of(event.get("pokemon", {}))
+	var box := _box(spot)
 	match event["type"]:
 		&"send_out":
 			await _say(texts)
-			var side: int = event["pokemon"]["side"]
 			var info: Dictionary = event["info"]
-			await _field.send_out(side, load(info["species"]), info.get("wild", false))
-			_boxes[side].set_pokemon(info)
-			await _boxes[side].slide_in(PLAYER_BOX if side == own_side else OPPONENT_BOX)
+			var side: int = event["pokemon"]["side"]
+			# Le dresseur affiché de ce côté ne lance que ses propres Pokémon.
+			var own_throw := side == own_side or (not BattleField.is_near(spot) and not _other_foe_sides(side))
+			await _field.send_out(spot, load(info["species"]), info.get("wild", false), own_throw)
+			if box != null:
+				box.set_pokemon(info)
+				await box.slide_in(box.get_meta(&"target"))
 		&"withdraw":
 			await _say(texts)
-			await _field.withdraw(event["pokemon"]["side"])
-			_boxes[event["pokemon"]["side"]].visible = false
+			await _field.withdraw(spot)
+			if box != null:
+				box.visible = false
 		&"move_used":
 			await _say(texts)
 			var strong: bool = event.get("category", 0) == MoveData.Category.PHYSICAL and event.get("contact", false)
-			await _field.attack(event["pokemon"]["side"], StringName(event.get("animation", "")), strong)
+			var targets: Array = event.get("targets", [])
+			var target := _spot_of(targets[0]) if not targets.is_empty() else -1
+			await _field.attack(spot, StringName(event.get("animation", "")), strong, target)
 		&"hit":
-			await _field.hit(event["target"]["side"])
+			await _field.hit(_spot_of(event["target"]))
 		&"hp_change":
-			var side: int = event["pokemon"]["side"]
 			match event.get("cause", &""):
 				&"heal":
-					await _field.heal(side)
+					await _field.heal(spot)
 				&"leech_seed":
-					_field.drain(side)
-			await _boxes[side].animate_hp(event["hp"], event["max_hp"])
+					_field.drain(spot)
+			if box != null:
+				await box.animate_hp(event["hp"], event["max_hp"])
 			await _say(texts)
 		&"stat_change":
-			await _field.stat_change(event["pokemon"]["side"], event["delta"] > 0)
+			await _field.stat_change(spot, event["delta"] > 0)
 			await _say(texts)
 		&"condition_applied":
-			var side: int = event["pokemon"]["side"]
-			if not String(event.get("short", "")).is_empty():
-				_boxes[side].set_status(event["short"])
-			await _field.condition(side, event["condition"])
+			if box != null and not String(event.get("short", "")).is_empty():
+				box.set_status(event["short"])
+			await _field.condition(spot, event["condition"])
 			await _say(texts)
 		&"condition_tick", &"condition_blocks":
 			await _say(texts)
-			await _field.condition(event["pokemon"]["side"], event["condition"])
+			await _field.condition(spot, event["condition"])
 		&"condition_cured":
-			_boxes[event["pokemon"]["side"]].set_status("")
+			if box != null:
+				box.set_status("")
 			await _say(texts)
 		&"faint":
-			await _field.faint(event["pokemon"]["side"])
-			_boxes[event["pokemon"]["side"]].visible = false
+			await _field.faint(spot)
+			if box != null:
+				box.visible = false
 			await _say(texts)
 		&"exp_gain":
 			await _say(texts)
-			await _boxes[event["pokemon"]["side"]].animate_exp(event["exp_ratio"], event.get("levels", 0))
+			if box != null and int(event["pokemon"]["side"]) == own_side:
+				await box.animate_exp(event["exp_ratio"], event.get("levels", 0))
 		&"level_up":
-			_boxes[event["pokemon"]["side"]].set_level(event["level"], event["hp"], event["max_hp"])
+			if box != null:
+				box.set_level(event["level"], event["hp"], event["max_hp"])
 			await _say(texts)
 		&"ball_thrown":
 			await _say(texts)
-			await _field.capture(event["shakes"], event["caught"])
+			await _field.capture(event["shakes"], event["caught"], _spot_of(event["target"]))
 			if not event["caught"]:
 				var escaped := event.duplicate()
 				escaped["type"] = &"ball_escaped"
-				await _say(BattleText.messages(escaped, own_side, _side_names()))
+				await _say(BattleText.messages(escaped, own_side, _snapshot.get("sides", [])))
 		&"evolution":
 			await _say(texts)
-			await _field.evolve(load(event["from"]), load(event["to"]))
+			await _field.evolve(load(event["from"]), load(event["to"]), _own_spot())
 		&"battle_end":
 			_ended = true
 			_outcome = event["outcome"]
@@ -262,32 +413,57 @@ func _play_event(event: Dictionary) -> void:
 			await _say(texts)
 
 
+## Vrai si un autre camp que `side` est dans la même alliance (le dresseur affiché n'est
+## alors pas forcément celui qui lance).
+func _other_foe_sides(side: int) -> bool:
+	var sides: Array = _snapshot.get("sides", [])
+	for i in sides.size():
+		if i != side and sides[i].get("alliance", i) == sides[side].get("alliance", side):
+			return true
+	return false
+
+
+## Première place du terrain occupée par un Pokémon du joueur.
+func _own_spot() -> int:
+	var spot := _spot(own_side, 0)
+	return spot if spot >= 0 else 0
+
+
 func _say(texts: PackedStringArray) -> void:
 	for text in texts:
 		await _messages.show_message(text)
-
-
-func _side_names() -> Array:
-	var names := []
-	for side in _snapshot.get("sides", []):
-		names.append(side["name"])
-	return names
 
 
 func _own() -> Dictionary:
 	return _snapshot["sides"][own_side]
 
 
-func _active_info() -> Dictionary:
+## Place du joueur en cours de choix.
+func _place() -> int:
+	return int(_places[_chosen.size()]) if _chosen.size() < _places.size() else 0
+
+
+func _active_info(place := -1) -> Dictionary:
 	var own := _own()
-	return own["team"][own["active"]]
+	var actives: Array = own.get("actives", [own["active"]])
+	var index: int = actives[place if place >= 0 else _place()]
+	return own["team"][index]
 
 
 # --- Choix -----------------------------------------------------------------------------
 
+func _unhandled_input(event: InputEvent) -> void:
+	# Combat double : « cancel » dans le menu principal revient à la place précédente.
+	if state == State.CHOOSING and _commands.visible and event.is_action_pressed("cancel") and not _chosen.is_empty():
+		get_viewport().set_input_as_handled()
+		_chosen.pop_back()
+		_show_commands()
+
+
 func _show_commands() -> void:
 	state = State.CHOOSING
 	_hide_menus()
+	_pending_item = ""
 	_messages.show_prompt("Que doit faire\n%s ?" % _active_info()["name"])
 	_commands.visible = true
 
@@ -297,7 +473,7 @@ func _on_command(index: int) -> void:
 		0:
 			var moves: Array = _active_info()["moves"]
 			if moves.filter(func(m: Dictionary) -> bool: return m["pp"] > 0).is_empty():
-				_send({"kind": BattleAction.Kind.MOVE, "move_index": MoveAction.STRUGGLE})
+				_choose({"kind": BattleAction.Kind.MOVE, "move_index": MoveAction.STRUGGLE})
 				return
 			var names := PackedStringArray()
 			var enabled: Array[bool] = []
@@ -312,6 +488,11 @@ func _on_command(index: int) -> void:
 			_move_info.visible = true
 		1:
 			var items: Array = _snapshot.get("bag", [])
+			if not _snapshot.get("can_use_items", true):
+				_hide_menus()
+				await _messages.show_message("Les objets sont interdits dans ce combat.")
+				_show_commands()
+				return
 			if items.is_empty():
 				_hide_menus()
 				await _messages.show_message("Le sac ne contient rien d'utile en combat.")
@@ -329,16 +510,89 @@ func _on_command(index: int) -> void:
 		2:
 			_open_party(false)
 		3:
+			if _snapshot.get("can_forfeit", false):
+				_hide_menus()
+				_confirm.set_entries(PackedStringArray(["Abandonner", "Continuer"]), 2)
+				_confirm.visible = true
+				_messages.visible = false
+				return
 			if not _snapshot.get("can_run", false):
 				_hide_menus()
 				await _messages.show_message("On ne s'enfuit pas d'un combat de Dresseurs !")
 				_show_commands()
 				return
-			_send({"kind": BattleAction.Kind.RUN})
+			_choose({"kind": BattleAction.Kind.RUN})
+
+
+func _on_confirm(index: int) -> void:
+	_messages.visible = true
+	if index == 0:
+		_choose({"kind": BattleAction.Kind.RUN})
+	else:
+		_show_commands()
 
 
 func _on_move(index: int) -> void:
-	_send({"kind": BattleAction.Kind.MOVE, "move_index": index})
+	var move: Dictionary = _active_info()["moves"][index]
+	_target_choices = _target_candidates(int(move.get("target", MoveData.Target.OPPONENT)))
+	if _target_choices.size() <= 1:
+		_choose({"kind": BattleAction.Kind.MOVE, "move_index": index})
+		return
+	_move_index = index
+	var names := PackedStringArray()
+	var colors: Array[Color] = []
+	for choice: Array in _target_choices:
+		var info := _pokemon_at(choice[0], choice[1])
+		var foe := int(_snapshot["sides"][choice[0]].get("alliance", choice[0])) != _own_alliance()
+		names.append("%s%s" % [info.get("name", "?"), "" if foe else " (allié)"])
+		colors.append(BattleStyle.type_color(int(info.get("types", [0])[0])) if not info.get("types", []).is_empty() \
+			else BattleStyle.PANEL_SHADE)
+	_hide_menus()
+	_targets.set_entries(names, 2, [], colors)
+	_targets.visible = true
+	_messages.visible = false
+
+
+func _on_target(index: int) -> void:
+	_messages.visible = true
+	var choice: Array = _target_choices[index]
+	_choose({"kind": BattleAction.Kind.MOVE, "move_index": _move_index, "target_side": choice[0], "target_slot": choice[1]})
+
+
+## Cibles que l'attaque permet de choisir : [camp, place] (voir Targeting.candidates).
+func _target_candidates(target: int) -> Array:
+	var found: Array = []
+	var sides: Array = _snapshot.get("sides", [])
+	var own_alliance := _own_alliance()
+	var me := [own_side, _place()]
+	for side in sides.size():
+		var ally := int(sides[side].get("alliance", side)) == own_alliance
+		var actives: Array = sides[side].get("actives", [sides[side]["active"]])
+		for place in actives.size():
+			var info := _pokemon_at(side, place)
+			if info.is_empty() or int(info["hp"]) <= 0:
+				continue
+			var is_me: bool = [side, place] == me
+			match target:
+				MoveData.Target.OPPONENT:
+					if not ally:
+						found.append([side, place])
+				MoveData.Target.ALLY:
+					if ally and not is_me:
+						found.append([side, place])
+				MoveData.Target.USER_OR_ALLY:
+					if ally:
+						found.append([side, place])
+	return found
+
+
+## Pokémon à cette place de ce camp (dictionnaire du snapshot), ou vide.
+func _pokemon_at(side: int, place: int) -> Dictionary:
+	var info: Dictionary = _snapshot["sides"][side]
+	var actives: Array = info.get("actives", [info["active"]])
+	if place < 0 or place >= actives.size() or int(actives[place]) < 0:
+		return {}
+	return info["team"][int(actives[place])]
 
 
 func _on_move_hovered(index: int) -> void:
@@ -387,20 +641,27 @@ func _on_party_chosen(index: int) -> void:
 	if not _pending_item.is_empty():
 		var item := _pending_item
 		_pending_item = ""
-		_send({"kind": BattleAction.Kind.ITEM, "item": item, "team_index": index})
+		_choose({"kind": BattleAction.Kind.ITEM, "item": item, "team_index": index})
 		return
 	if info["hp"] <= 0:
 		_messages.show_prompt("%s n'a plus la force de se battre !" % info["name"])
 		return
-	if index == _own()["active"] and not _snapshot.get("needs_replacement", false):
+	var actives: Array = _own().get("actives", [_own()["active"]])
+	if index in actives:
 		_messages.show_prompt("%s est déjà au combat !" % info["name"])
 		return
 	if _snapshot.get("needs_replacement", false):
+		var places: Array = _snapshot.get("replacement_places", [0])
 		_hide_menus()
 		state = State.WAITING
-		replacement_chosen.emit(index)
-	else:
-		_send({"kind": BattleAction.Kind.SWITCH, "team_index": index})
+		_messages.show_prompt("…")
+		replacement_chosen.emit(index, int(places[0]) if not places.is_empty() else -1)
+		return
+	for action: Dictionary in _chosen:
+		if action.get("kind") == BattleAction.Kind.SWITCH and action.get("team_index") == index:
+			_messages.show_prompt("%s va déjà être envoyé !" % info["name"])
+			return
+	_choose({"kind": BattleAction.Kind.SWITCH, "team_index": index})
 
 
 func _on_party_cancelled() -> void:
@@ -412,7 +673,7 @@ func _on_bag_chosen(index: int) -> void:
 	var item: Dictionary = _snapshot["bag"][index]
 	# Une Ball se lance sur le Pokémon d'en face : pas de Pokémon à choisir.
 	if item.get("ball", false):
-		_send({"kind": BattleAction.Kind.ITEM, "item": item["id"], "team_index": -1})
+		_choose({"kind": BattleAction.Kind.ITEM, "item": item["id"], "team_index": -1})
 		return
 	_pending_item = item["id"]
 	_open_party(false)
@@ -445,18 +706,28 @@ func _on_forget_chosen(index: int) -> void:
 	move_choice_made.emit(index if index < known else -1)
 
 
-func _send(action: Dictionary) -> void:
+## Action choisie pour la place en cours ; une fois toutes les places servies, elles
+## partent ensemble chez l'hôte.
+func _choose(action: Dictionary) -> void:
 	action["side"] = own_side
-	_hide_menus()
-	state = State.WAITING
-	_messages.show_prompt("…")
-	action_chosen.emit(action)
+	action["slot"] = _place()
+	_chosen.append(action)
+	_messages.visible = true
+	if _chosen.size() < _places.size():
+		_show_commands()
+		return
+	var actions := _chosen.duplicate()
+	_chosen.clear()
+	_wait()
+	actions_chosen.emit(actions)
 
 
 func _hide_menus() -> void:
-	for menu in [_commands, _moves, _move_info, _party, _bag, _forget]:
+	for menu in [_commands, _moves, _move_info, _targets, _party, _bag, _confirm, _forget]:
 		if menu != null:
 			menu.visible = false
+	if _messages != null and state != State.CLOSED:
+		_messages.visible = true
 
 
 func _make_menu(pos: Vector2, menu_size: Vector2) -> BattleMenu:

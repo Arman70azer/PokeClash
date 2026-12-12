@@ -19,5 +19,6 @@ power = 95
 accuracy = 90
 pp = 10
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur provoque une vague de chaleur. Peut aussi brûler l'ennemi."

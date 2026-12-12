@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 0
+target = 12
 description = "Le lanceur crée une zone mystérieuse où les objets tenus par tous les Pokémon n'ont plus aucun effet pendant cinq tours."

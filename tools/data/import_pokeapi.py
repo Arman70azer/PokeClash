@@ -14,7 +14,7 @@ Données actuelles (type Fée compris), noms et descriptions en français :
 
 Les fichiers d'attaques qui existent déjà ne sont jamais réécrits (ils ont été réglés à
 la main : animations, effets). Pour une espèce qui existe déjà, les sprites de combat
-réglés à la main sont conservés.
+(écrits par tools/data/build_animated_sprites.py) sont conservés.
 
 Usage, depuis le dossier du projet :
     python tools/data/import_pokeapi.py --download   # récupère les tables (une fois)
@@ -38,7 +38,6 @@ TABLES = [
     "move_meta_stat_changes", "pokemon_moves", "growth_rates", "pokemon_evolution", "items",
 ]
 LAST_SPECIES = 649
-LAST_GEN1 = 151
 FRENCH = 5
 # Jeux dont on prend les attaques apprises, du plus récent au plus ancien.
 VERSION_GROUPS = [25, 20, 18, 17, 16, 15, 14, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
@@ -51,6 +50,9 @@ TYPES = {1: 0, 2: 6, 3: 9, 4: 7, 5: 8, 6: 12, 7: 11, 8: 13, 9: 16, 10: 1, 11: 2,
 # Catégories : statut, physique, spéciale -> MoveData.Category.
 CATEGORIES = {1: 2, 2: 0, 3: 1}
 TARGET_USER = 7
+# Cibles de PokeAPI (move_targets.csv) -> MoveData.Target (0 : un Pokémon choisi, omis).
+MOVE_TARGETS = {1: 0, 2: 0, 3: 2, 4: 10, 5: 3, 6: 11, 7: 1, 8: 6, 9: 5, 10: 0, 11: 4, 12: 12,
+                13: 7, 14: 9, 15: 8, 16: 0}
 # Problèmes de statut (move_meta.meta_ailment_id) -> BattleConditions.
 AILMENTS = {1: "paralysis", 2: "sleep", 3: "freeze", 4: "burn", 5: "poison", 18: "leech_seed"}
 TOXIC_EFFECT = 34
@@ -58,16 +60,9 @@ TOXIC_EFFECT = 34
 RAISES_USER = {7}
 
 ICON_SHEET = "res://assets/icons_menu.png"
-# Planche des sprites de combat de la 1re génération : un bloc de 324 × 195 par espèce
-# (deux pour celles qui ont une version femelle), 10 par ligne, l'en-tête porte le numéro.
-# Dans un bloc : face (deux images), puis dos (deux images), de 80 × 80, 81 de pas.
-GEN1_SHEET = "assets/Battle - Pokemon (1st Generation).png"
-GEN1_BLOCK = (324, 195)
-GEN1_FRONT = (1, 34)
-GEN1_BACK = (163, 34)
-GEN1_BACKGROUNDS = "Array[Color]([Color(0.5764706, 0.73333335, 0.9254902, 1), Color(0.32941177, 0.64705884, 0.29411766, 1)])"
-# Sprites de combat réglés à la main, à garder quand on réécrit une espèce.
-SPRITE_FIELDS = ["battle_sheet", "front_region", "back_region", "sheet_background_colors", "animation_frame_offset"]
+# Sprites de combat (tools/data/build_animated_sprites.py), à garder quand on réécrit une espèce.
+SPRITE_FIELDS = ["battle_sheet", "front_region", "back_region", "sheet_background_colors", "animation_frame_offset",
+                 "animation_columns", "front_animation", "back_animation"]
 
 
 def read(name):
@@ -83,26 +78,6 @@ def download():
         urllib.request.urlretrieve(BASE_URL + table + ".csv", target)
     open(os.path.join(CSV_DIR, "LICENSE.md"), "w", encoding="utf-8").write(
         "Données de PokeAPI (https://github.com/PokeAPI/pokeapi), licence BSD-3-Clause.\n")
-
-
-def gen1_blocks():
-    """Coin de chaque bloc numéroté de la planche, dans l'ordre (n°1 à 151), ou {} sans Pillow."""
-    try:
-        from PIL import Image
-    except ImportError:
-        print("Pillow absent : sprites de la 1re génération non branchés (pip install pillow)")
-        return {}
-    sheet = Image.open(os.path.join(ROOT, GEN1_SHEET)).convert("RGB")
-    width, height = sheet.size
-    blocks = []
-    for y in range(0, height - GEN1_FRONT[1] - 80, GEN1_BLOCK[1]):
-        for x in range(0, width - GEN1_BLOCK[0] + 1, GEN1_BLOCK[0]):
-            # Bloc d'une espèce : son numéro est écrit en blanc en haut à gauche ; les blocs
-            # de version femelle n'en ont pas.
-            white = sum(1 for dx in range(3, 30) for dy in range(3, 15) if sum(sheet.getpixel((x + dx, y + dy))) > 700)
-            if white > 15:
-                blocks.append((x, y))
-    return {n + 1: blocks[n] for n in range(min(LAST_GEN1, len(blocks)))}
 
 
 def ident(identifier):
@@ -140,6 +115,9 @@ def french_names(rows, key):
 def main():
     if "--download" in sys.argv:
         download()
+        return
+    if "--targets" in sys.argv:
+        update_targets()
         return
     species = {int(r["id"]): r for r in read("pokemon_species") if int(r["id"]) <= LAST_SPECIES}
     pokemon = {int(r["species_id"]): r for r in read("pokemon")
@@ -246,13 +224,10 @@ def main():
         write(path, ability_tres(row, ability_names.get(aid, row["identifier"]), ability_texts.get(aid, "")))
         written["abilities"] += 1
 
-    gen1 = gen1_blocks()
     for sid in sorted(species):
         row = species[sid]
         path = "data/pokemon/%s.tres" % ident(row["identifier"])
         kept = sprite_fields(os.path.join(ROOT, path))
-        if not kept[0] and sid in gen1:
-            kept = gen1_sprites(*gen1[sid])
         write(path, species_tres(sid, row, pokemon[sid], names.get(sid, row["identifier"]), descriptions.get(sid, ""),
                                  stats[sid], efforts[sid], [t for _, t in sorted(types[sid])],
                                  sorted(abilities.get(sid, [])), learnsets.get(sid, []), growth[int(row["growth_rate_id"])],
@@ -316,8 +291,9 @@ def move_tres(row, name, description, effects, crit=0):
               "category = %d" % CATEGORIES[int(row["damage_class_id"])],
               "power = %d" % int(row["power"] or 0), "accuracy = %d" % accuracy, "pp = %d" % int(row["pp"] or 1),
               "priority = %d" % int(row["priority"] or 0)]
-    if int(row["target_id"]) == TARGET_USER:
-        lines.append("target = 1")
+    target = MOVE_TARGETS.get(int(row["target_id"]), 0)
+    if target:
+        lines.append("target = %d" % target)
     if crit:
         lines.append("critical_stage = %d" % min(4, crit))
     if effects:
@@ -325,6 +301,39 @@ def move_tres(row, name, description, effects, crit=0):
     if description:
         lines.append("description = " + text(description))
     return "\n".join(lines) + "\n"
+
+
+def update_targets():
+    """Écrit la cible (combats doubles) dans les attaques déjà présentes, sans toucher au
+    reste du fichier (animations et effets réglés à la main)."""
+    moves = {ident(r["identifier"]): r for r in read("moves")}
+    folder = os.path.join(ROOT, "data", "moves")
+    changed = 0
+    for file in sorted(os.listdir(folder)):
+        if not file.endswith(".tres"):
+            continue
+        row = moves.get(file[:-5])
+        if row is None:
+            continue
+        target = MOVE_TARGETS.get(int(row["target_id"]), 0)
+        path = os.path.join(folder, file)
+        content = open(path, encoding="utf-8").read()
+        head, sep, body = content.partition("[resource]\n")
+        if not sep:
+            continue
+        lines = [line for line in body.split("\n") if not line.startswith("target = ")]
+        if target:
+            # Juste après la priorité (ou l'identifiant), comme dans move_tres.
+            at = next((i + 1 for i, line in enumerate(lines) if line.startswith("priority = ")), None)
+            if at is None:
+                at = next((i + 1 for i, line in enumerate(lines) if line.startswith("pp = ")), 2)
+            lines.insert(at, "target = %d" % target)
+        updated = head + sep + "\n".join(lines)
+        if updated != content:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                f.write(updated)
+            changed += 1
+    print("cibles des attaques mises à jour : %d fichiers" % changed)
 
 
 def ability_tres(row, name, description):
@@ -350,14 +359,6 @@ def sprite_fields(path):
             if rid in ext:
                 used[rid] = ext[rid]
     return (lines, used)
-
-
-def gen1_sprites(x, y):
-    lines = ['battle_sheet = ExtResource("battle")',
-             "front_region = Rect2i(%d, %d, 80, 80)" % (x + GEN1_FRONT[0], y + GEN1_FRONT[1]),
-             "back_region = Rect2i(%d, %d, 80, 80)" % (x + GEN1_BACK[0], y + GEN1_BACK[1]),
-             "sheet_background_colors = " + GEN1_BACKGROUNDS]
-    return (lines, {"battle": "res://" + GEN1_SHEET})
 
 
 def species_tres(sid, row, poke, name, description, stats, efforts, types, abilities, learnset, growth, move_paths,

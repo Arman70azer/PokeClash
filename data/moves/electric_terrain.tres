@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 0
+target = 12
 description = "Pendant cinq tours, le terrain se charge d'électricité. Les Pokémon au sol ne peuvent pas s'endormir et la puissance des capacités de type Électrik augmente."

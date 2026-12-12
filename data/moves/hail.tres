@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 0
+target = 12
 description = "Invoque une tempête de grêle qui dure cinq tours. Blesse tous les Pokémon, sauf ceux de type Glace."

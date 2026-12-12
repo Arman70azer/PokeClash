@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 30
 priority = 0
+target = 10
 description = "Crée un fabuleux mur de lumière qui réduit les dégâts causés par les capacités spéciales pendant cinq tours."

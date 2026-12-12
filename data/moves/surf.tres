@@ -12,4 +12,5 @@ power = 90
 accuracy = 100
 pp = 15
 priority = 0
+target = 5
 description = "Une énorme vague s'abat sur le champ de bataille et inflige des dégâts à tous les Pokémon autour du lanceur."

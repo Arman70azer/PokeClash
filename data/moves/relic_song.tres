@@ -19,5 +19,6 @@ power = 75
 accuracy = 100
 pp = 10
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur attaque l'ennemi en lui chantant une chanson d'un autre temps. Peut l'endormir."

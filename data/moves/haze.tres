@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 30
 priority = 0
+target = 12
 description = "Crée un brouillard qui annule les changements de stats de tous les Pokémon au combat."

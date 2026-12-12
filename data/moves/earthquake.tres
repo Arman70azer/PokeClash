@@ -12,4 +12,5 @@ power = 100
 accuracy = 100
 pp = 10
 priority = 0
+target = 5
 description = "Le lanceur provoque un tremblement de terre touchant tous les Pokémon autour de lui."

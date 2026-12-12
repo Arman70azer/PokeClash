@@ -19,5 +19,6 @@ power = 60
 accuracy = 100
 pp = 20
 priority = 0
+target = 5
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur piétine le sol et inflige des dégâts à tous les Pokémon autour de lui. Baisse aussi leur Vitesse."

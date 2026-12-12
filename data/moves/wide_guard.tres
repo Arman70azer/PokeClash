@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 3
+target = 10
 description = "Annule les attaques visant toute l'équipe pendant un tour."

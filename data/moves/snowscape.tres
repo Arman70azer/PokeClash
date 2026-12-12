@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 0
+target = 12
 description = "Le lanceur invoque une tempête de neige qui dure cinq tours, ce qui augmente la Défense des Pokémon de type Glace."

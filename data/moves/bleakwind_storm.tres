@@ -12,4 +12,5 @@ power = 100
 accuracy = 80
 pp = 10
 priority = 0
+target = 4
 description = "Le lanceur déclenche un typhon froid et brutal qui fait trembler le cœur et le corps de la cible, ce qui peut aussi baisser sa Vitesse."

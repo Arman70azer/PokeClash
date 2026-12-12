@@ -19,5 +19,6 @@ power = 0
 accuracy = 100
 pp = 20
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Un doux parfum qui réduit beaucoup l'Esquive de l'ennemi."

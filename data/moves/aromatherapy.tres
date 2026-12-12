@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 5
 priority = 0
+target = 7
 description = "Le lanceur libère un parfum apaisant qui guérit toutes les altérations de statut de l'équipe."

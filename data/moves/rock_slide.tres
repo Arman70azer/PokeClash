@@ -12,4 +12,5 @@ power = 75
 accuracy = 90
 pp = 10
 priority = 0
+target = 4
 description = "Envoie de gros rochers sur l'ennemi pour infliger des dégâts. Peut aussi l'apeurer."

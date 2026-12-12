@@ -1,7 +1,7 @@
 extends SceneTree
 ## Tests des expéditions (logique seule) : génération des 7 zones (même graine, même
 ## zone ; tout reste atteignable ; dresseurs et herbes bien placés) et Pokémon sauvages
-## (type de la zone, forme adaptée au niveau).
+## (espèces de la zone, forme adaptée au niveau).
 ##
 ##   godot --headless --path . -s res://tools/tests/test_expedition.gd
 
@@ -673,7 +673,7 @@ func _test_forms() -> void:
 	_check_eq(WildPokemon.form_at_level(PokemonSpecies.find(&"magikarp"), 19).id, &"magikarp", "Magicarpe niveau 19")
 	_check_eq(WildPokemon.form_at_level(PokemonSpecies.find(&"magikarp"), 20).id, &"gyarados", "Magicarpe niveau 20 : Léviator")
 	_check_eq(WildPokemon.form_at_level(PokemonSpecies.find(&"pikachu"), 40).id, &"raichu", "Pikachu niveau 40 : Raichu (pierre)")
-	_check_eq(WildPokemon.form_at_level(PokemonSpecies.find(&"zubat"), 40).id, &"golbat", "Nosferapti niveau 40 : Nosferalto (Nostenfer hors 1re génération)")
+	_check_eq(WildPokemon.form_at_level(PokemonSpecies.find(&"zubat"), 40).id, &"crobat", "Nosferapti niveau 40 : Nostenfer (bonheur)")
 
 
 func _test_wild() -> void:
@@ -681,16 +681,62 @@ func _test_wild() -> void:
 	rng.seed = 3
 	for id in BIOMES:
 		var biome: ExpeditionBiome = load("res://data/expeditions/%s.tres" % id)
-		var pool := WildPokemon.species_of_type(biome.type)
-		_check(not pool.is_empty(), "%s : des espèces de type %s" % [id, PokemonType.type_name(biome.type)])
+		_check(not biome.types.is_empty(), "%s : des types de zone" % id)
+		var ids := WildPokemon.zone_species(biome)
+		var pool := WildPokemon.species_for(biome)
+		_check(not pool.is_empty(), "%s : des espèces" % id)
+		var clean := true
+		for species in ids:
+			clean = clean and not species in WildPokemon.LEGENDARY and not species in biome.excluded_species \
+				and PokemonSpecies.find(species).dex_number <= WildPokemon.MAX_DEX
+		_check(clean, "%s : ni légendaire, ni espèce exclue, générations 1 à 5" % id)
+		var roots := {}
+		for species in pool:
+			roots[_root(species)] = roots.get(_root(species), 0) + 1
+		_check(roots.values().all(func(n: int) -> bool: return n == 1), "%s : une seule entrée par famille" % id)
+		var extras := true
+		for extra in biome.extra_species:
+			extras = extras and ids.has(extra)
+		_check(extras, "%s : les espèces ajoutées pour leur lore y sont" % id)
 		var ok := true
 		for i in 30:
 			var level := rng.randi_range(3, 60)
-			var pokemon := WildPokemon.create(biome.type, level, rng)
-			ok = ok and pokemon != null and biome.type in pokemon.species.types and pokemon.level == level \
-				and pokemon.species.dex_number <= WildPokemon.MAX_DEX and pokemon.validate().is_empty()
-		_check(ok, "%s : Pokémon sauvages du bon type, du bon niveau, de la 1re génération" % id)
-	_check_eq(WildPokemon.species_of_type(PokemonType.Type.GHOST).size(), 3, "trois Spectre en 1re génération")
+			var pokemon := WildPokemon.create(biome, level, rng)
+			ok = ok and pokemon != null and ids.has(pokemon.species.id) and pokemon.level == level \
+				and pokemon.validate().is_empty()
+		_check(ok, "%s : Pokémon sauvages de la zone, du bon niveau" % id)
+		var forms := {}
+		var one_form := true
+		for i in 300:
+			var pokemon := WildPokemon.create(biome, rng.randi_range(13, 17), rng, 16)
+			var root := _root(pokemon.species)
+			one_form = one_form and forms.get(root, pokemon.species.id) == pokemon.species.id
+			forms[root] = pokemon.species.id
+		_check(one_form, "%s : une seule forme par famille dans une expédition" % id)
+	var volcano: ExpeditionBiome = load("res://data/expeditions/volcan.tres")
+	_check(WildPokemon.species_for(volcano).any(func(s: PokemonSpecies) -> bool: return s.id == &"charmander"), "Salamèche représente sa famille au volcan")
+	_check(not WildPokemon.species_for(volcano).any(func(s: PokemonSpecies) -> bool: return s.id in [&"charmeleon", &"charizard"]), "ni Reptincel ni Dracaufeu en entrée à part")
+	var desert: ExpeditionBiome = load("res://data/expeditions/desert.tres")
+	_check(WildPokemon.zone_species(desert).has(&"cacturne"), "Cacturne au désert")
+	var forest_ids := WildPokemon.zone_species(load("res://data/expeditions/foret.tres"))
+	_check_eq(WildPokemon.form_at_level(PokemonSpecies.find(&"eevee"), 40, forest_ids).id, &"leafeon", "Évoli niveau 40 en forêt : Phyllali")
+	_check_eq(WildPokemon.final_stat_total(PokemonSpecies.find(&"bulbasaur")), 525, "Bulbizarre : stats de Florizarre (525)")
+	_check_eq(WildPokemon.final_stat_total(PokemonSpecies.find(&"magikarp")), 540, "Magicarpe : stats de Léviator (540)")
+	_check_eq(WildPokemon.final_stat_total(PokemonSpecies.find(&"eevee")), 525, "Évoli : la plus forte de ses évolutions (525)")
+	_check(WildPokemon.spawn_weight(PokemonSpecies.find(&"rattata")) > WildPokemon.spawn_weight(PokemonSpecies.find(&"magikarp")), "Rattata plus fréquent que Magicarpe")
+	_check(WildPokemon.spawn_weight(PokemonSpecies.find(&"larvitar")) * 4.0 < WildPokemon.spawn_weight(PokemonSpecies.find(&"caterpie")), "Embrylex (Tyranocif 600) bien plus rare que Chenipan (Papilusion 395)")
+	var lagoon_ids := WildPokemon.zone_species(load("res://data/expeditions/aquatique.tres"))
+	_check_eq(WildPokemon.form_at_level(PokemonSpecies.find(&"marill"), 5, lagoon_ids).id, &"marill", "Marill niveau 5 à la lagune : pas d'Azurill")
+
+
+func _root(species: PokemonSpecies) -> StringName:
+	var root := species
+	while not String(root.evolves_from).is_empty():
+		var previous := PokemonSpecies.find(root.evolves_from)
+		if previous == null or previous.dex_number > WildPokemon.MAX_DEX:
+			break
+		root = previous
+	return root.id
 
 
 func _check(ok: bool, label: String) -> void:

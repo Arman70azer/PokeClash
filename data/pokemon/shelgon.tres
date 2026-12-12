@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/shelgon.png" id="battle"]
 [ext_resource type="Script" path="res://battle/data/evolution_data.gd" id="evolution"]
 [ext_resource type="Resource" path="res://data/moves/leer.tres" id="m43"]
 [ext_resource type="Resource" path="res://data/moves/bite.tres" id="m44"]
@@ -115,5 +116,12 @@ base_experience = 147
 catch_rate = 45
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 47, 50)
+back_region = Rect2i(0, 100, 47, 50)
+animation_frame_offset = Vector2i(47, 0)
+animation_columns = 32
+front_animation = PackedInt32Array(0, 120, 1, 120, 2, 300, 3, 120, 4, 60, 5, 120, 6, 120, 7, 120, 8, 180, 9, 120, 10, 300, 11, 120, 12, 120, 13, 60, 14, 120, 15, 120, 16, 180, 17, 120, 18, 300, 19, 120, 20, 120, 13, 120, 6, 60, 21, 120, 22, 240, 23, 60, 24, 360, 25, 60, 26, 120, 13, 120, 6, 120, 7, 60, 27, 240, 28, 120, 29, 60, 30, 360, 31, 60, 32, 120, 33, 120, 34, 120, 35, 60, 36, 120, 37, 120, 34, 120, 38, 60, 39, 240, 40, 120, 41, 60, 42, 120, 43, 120, 44, 120)
+back_animation = PackedInt32Array(0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 0, 100, 6, 100, 2, 100, 7, 100, 8, 100, 9, 100, 2, 100, 9, 100, 2, 100, 9, 100, 2, 100, 9, 100, 10, 100, 11, 100, 2, 100, 12, 100, 13, 100, 5, 100, 14, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(275, 626, 32, 32)

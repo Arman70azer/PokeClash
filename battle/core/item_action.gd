@@ -18,7 +18,11 @@ func item(engine: BattleEngine) -> ItemData:
 
 
 func validate(engine: BattleEngine) -> String:
+	if not engine.can_use_items:
+		return "Les objets sont interdits dans ce combat."
 	var battle_side: BattleSide = engine.sides[side]
+	if battle_side.bag == null:
+		return "Tu n'as pas de sac."
 	var found := item(engine)
 	if found == null or battle_side.bag.count(found) <= 0:
 		return "Tu n'as pas cet objet."

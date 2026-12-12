@@ -10,6 +10,7 @@
 ## Données
 
 - **PokeAPI** (https://github.com/PokeAPI/pokeapi), licence BSD-3-Clause : tables CSV dans `source_assets/pokeapi/`, converties par `tools/data/import_pokeapi.py` en `data/pokemon/`, `data/moves/` et `data/abilities/`. Les noms et textes des Pokémon, attaques et talents restent la propriété de Nintendo / Game Freak / The Pokémon Company.
+- **Sprites de combat animés** : GIF de Pokémon Noir et Blanc du dépôt PokeAPI/sprites (https://github.com/PokeAPI/sprites, `sprites/pokemon/versions/generation-v/black-white/animated/`), téléchargés dans `source_assets/pokeapi_sprites/` et assemblés par `tools/data/build_animated_sprites.py` en `assets/pokemon/battle/`. Les sprites restent la propriété de Nintendo / Game Freak / The Pokémon Company.
 
 ## Créations du projet
 
@@ -22,7 +23,7 @@ Ce crédit doit rester visible dans le jeu publié (écran de crédits) et dans 
 
 - `assets/characters/clerk_male.png` et `clerk_female.png` : vendeurs recolorés par `tools/characters/make_shop_clerks.py` à partir de la planche des dresseurs, même situation que celle-ci.
 - `assets/characters/Ethan.png`, `assets/characters/Lyra.png` et `assets/characters/Overworld - Trainers (Overworld).png` : planches extraites de Pokémon HeartGold/SoulSilver (Nintendo / Game Freak), sans licence de réutilisation. Utilisable pour un prototype privé uniquement ; à remplacer par un personnage original ou sous licence libre avant de partager ou publier le jeu.
-- `assets/Battle - Pokemon (1st Generation).png`, `assets/Trainers - Trainers (Front).png`, `assets/Trainers - Trainers (Back).png`, `assets/Trainers - Trainer Vs. Faces.png`, `assets/Miscellaneous - Battle Bases.png`, `assets/Miscellaneous - Text Boxes.png`, `assets/Battle HUD.png` (interface de Noir et Blanc, extraite par Ploaj) : sprites de combat extraits de Pokémon HeartGold/SoulSilver (Nintendo / Game Freak), via The Spriters Resource (Random Talking Bush, MufasaKong, Tsuka, Lemon), même situation.
+- `assets/Trainers - Trainers (Front).png`, `assets/Trainers - Trainers (Back).png`, `assets/Trainers - Trainer Vs. Faces.png`, `assets/Miscellaneous - Battle Bases.png`, `assets/Miscellaneous - Text Boxes.png`, `assets/Battle HUD.png` (interface de Noir et Blanc, extraite par Ploaj) : sprites de combat extraits de Pokémon HeartGold/SoulSilver (Nintendo / Game Freak), via The Spriters Resource (Random Talking Bush, MufasaKong, Tsuka, Lemon), même situation.
 - `assets/Font_Poke.png` : police extraite de Pokémon HeartGold/SoulSilver (Nintendo / Game Freak), même situation.
 - `assets/tilesets/tileset.png` et sa version réorganisée `tileset_wide.png` : tileset fourni sans indication d'auteur ni de licence. Origine à vérifier avant toute diffusion.
 - `assets/maps/pokemon_center/` : intérieur du Centre Pokémon extrait de Pokémon Noir 2/Blanc 2 (Nintendo / Game Freak), même situation.

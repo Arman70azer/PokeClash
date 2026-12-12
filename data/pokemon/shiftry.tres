@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/shiftry.png" id="battle"]
 [ext_resource type="Resource" path="res://data/moves/sunny_day.tres" id="m241"]
 [ext_resource type="Resource" path="res://data/moves/air_cutter.tres" id="m314"]
 [ext_resource type="Resource" path="res://data/moves/leaf_blade.tres" id="m348"]
@@ -55,5 +56,12 @@ base_experience = 216
 catch_rate = 45
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 102, 71)
+back_region = Rect2i(0, 71, 102, 71)
+animation_frame_offset = Vector2i(102, 0)
+animation_columns = 26
+front_animation = PackedInt32Array(0, 180, 1, 60, 2, 60, 3, 60, 4, 60, 5, 60, 6, 60, 7, 60, 8, 60, 9, 60, 10, 180, 1, 60, 2, 60, 3, 60, 4, 60, 5, 60, 6, 60, 7, 60, 8, 60, 9, 60, 10, 180, 1, 60, 2, 60, 3, 60, 4, 60, 11, 60, 12, 60, 13, 60, 14, 60, 15, 60, 16, 60, 17, 60, 18, 60, 19, 60, 20, 60, 21, 60, 22, 60, 23, 60, 24, 60, 25, 120, 1, 60, 2, 60, 3, 60, 4, 60, 5, 60, 6, 60, 7, 60, 8, 60, 9, 60, 10, 180, 1, 60, 2, 60, 3, 60, 4, 60, 5, 60, 6, 60, 7, 60, 8, 60, 9, 60, 10, 180, 1, 60, 2, 60, 3, 60, 4, 60, 11, 60, 12, 60, 13, 60, 14, 60, 15, 60, 16, 60, 17, 60, 18, 60, 19, 60, 20, 60, 21, 60, 22, 60, 23, 60, 24, 60, 25, 60)
+back_animation = PackedInt32Array(0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 4, 100, 3, 100, 2, 100, 1, 100, 0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 4, 100, 3, 100, 2, 100, 1, 100, 0, 100, 6, 100, 7, 100, 8, 100, 9, 100, 10, 100, 11, 100, 12, 100, 13, 100, 14, 100, 15, 100, 16, 100, 17, 100, 18, 100, 19, 100, 20, 100, 21, 100, 22, 100, 23, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(541, 474, 32, 32)

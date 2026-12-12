@@ -19,5 +19,6 @@ power = 0
 accuracy = 0
 pp = 40
 priority = 0
+target = 7
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur grogne pour se rassurer, ce qui augmente son Attaque et celle de ses alliés."

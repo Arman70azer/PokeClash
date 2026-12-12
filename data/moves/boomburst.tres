@@ -12,4 +12,5 @@ power = 140
 accuracy = 100
 pp = 10
 priority = 0
+target = 5
 description = "Attaque les Pokémon alentour grâce à une onde sonore assourdissante qui détruit tout sur son passage."

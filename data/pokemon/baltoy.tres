@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/baltoy.png" id="battle"]
 [ext_resource type="Script" path="res://battle/data/evolution_data.gd" id="evolution"]
 [ext_resource type="Resource" path="res://data/moves/harden.tres" id="m106"]
 [ext_resource type="Resource" path="res://data/moves/mud_slap.tres" id="m189"]
@@ -133,5 +134,12 @@ base_experience = 60
 catch_rate = 255
 female_ratio = -1
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 41, 40)
+back_region = Rect2i(0, 40, 41, 40)
+animation_frame_offset = Vector2i(41, 0)
+animation_columns = 17
+front_animation = PackedInt32Array(0, 120, 1, 120, 2, 120, 3, 120, 4, 120, 5, 240, 6, 120, 7, 120, 8, 120, 9, 120, 10, 120, 11, 120, 12, 120, 13, 120, 14, 120, 15, 240, 14, 120, 13, 120, 12, 120, 11, 120, 10, 120, 9, 120, 8, 120, 7, 120, 6, 120, 16, 240, 6, 120, 7, 120, 8, 120, 9, 120, 10, 120, 11, 120, 12, 120, 13, 120, 14, 120, 15, 240, 14, 120, 13, 120, 12, 120, 11, 120, 10, 300)
+back_animation = PackedInt32Array(0, 1000, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 4, 100, 3, 100, 2, 100, 1, 100, 0, 100, 6, 100, 7, 100, 8, 100, 9, 100, 10, 100, 9, 100, 11, 100, 12, 100, 13, 100, 0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 4, 100, 3, 100, 2, 100, 1, 100, 0, 100, 6, 100, 7, 100, 8, 100, 9, 100, 10, 100, 9, 100, 11, 100, 12, 100, 13, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(161, 588, 32, 32)

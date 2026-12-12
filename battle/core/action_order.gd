@@ -7,7 +7,7 @@ extends RefCounted
 static func sort(actions: Array[BattleAction], engine: BattleEngine) -> Array[BattleAction]:
 	var keyed := []
 	for action in actions:
-		var user: BattlePokemon = engine.sides[action.side].active()
+		var user: BattlePokemon = action.actor(engine)
 		var speed := user.effective_stat(Stat.SPEED, engine.rules) if user != null else 0
 		keyed.append([action.bracket(), action.priority(engine), speed, engine.rng.randf(), action])
 	keyed.sort_custom(func(a: Array, b: Array) -> bool:

@@ -12,5 +12,6 @@ power = 55
 accuracy = 95
 pp = 25
 priority = 0
+target = 4
 critical_stage = 1
 description = "Des feuilles aiguisées comme des rasoirs entaillent l'ennemi. Taux de critiques élevé."

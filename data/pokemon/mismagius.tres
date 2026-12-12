@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/mismagius.png" id="battle"]
 [ext_resource type="Resource" path="res://data/moves/growl.tres" id="m45"]
 [ext_resource type="Resource" path="res://data/moves/spite.tres" id="m180"]
 [ext_resource type="Resource" path="res://data/moves/astonish.tres" id="m310"]
@@ -62,5 +63,12 @@ base_experience = 173
 catch_rate = 45
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 61, 91)
+back_region = Rect2i(0, 91, 61, 91)
+animation_frame_offset = Vector2i(61, 0)
+animation_columns = 16
+front_animation = PackedInt32Array(0, 60, 1, 120, 2, 60, 3, 120, 4, 60, 5, 120, 6, 60, 7, 120, 8, 60, 9, 120, 10, 60, 11, 120, 12, 60, 13, 120, 14, 60, 15, 60)
+back_animation = PackedInt32Array(0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 6, 100, 7, 100, 8, 100, 9, 100, 10, 100, 11, 100, 12, 100, 13, 100, 14, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(465, 702, 32, 32)

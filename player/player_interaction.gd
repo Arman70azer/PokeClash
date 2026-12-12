@@ -16,6 +16,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	var battles := Game.battles
 	if battles != null and battles.is_in_battle(player.peer_id):
 		return
+	if Game.lobby_prompt != null and Game.lobby_prompt.is_open():
+		return
 	var box := Game.dialogue
 	if box == null:
 		return
@@ -30,6 +32,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var here := player.current_map()
 		var target := here.interactable_facing(player.cell, player.facing) if here != null else null
 		if target == null:
+			# Un autre joueur juste devant : le défier.
+			var other := _player_facing()
+			if other != null and Game.lobby != null:
+				get_viewport().set_input_as_handled()
+				Game.lobby.open_challenge_menu(other)
 			return
 		target.on_interact_started(player, -player.facing)
 		var text := target.dialogue_lines(player)
@@ -38,3 +45,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_target = target
 			box.open(target.display_name, text)
+
+
+## Autre joueur sur la case regardée, ou null.
+func _player_facing() -> Player:
+	var world := Game.world
+	if world == null:
+		return null
+	var ahead := player.cell + player.facing
+	for other in world.players_on(player.map_id):
+		if other != player and other.cell == ahead:
+			return other
+	return null

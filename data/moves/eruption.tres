@@ -12,4 +12,5 @@ power = 150
 accuracy = 100
 pp = 5
 priority = 0
+target = 4
 description = "Le lanceur laisse exploser sa colère. Plus ses PV sont bas, moins l'attaque est puissante."

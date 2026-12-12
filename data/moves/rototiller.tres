@@ -24,5 +24,6 @@ power = 0
 accuracy = 0
 pp = 10
 priority = 0
+target = 9
 effects = Array[ExtResource("effect")]([SubResource("e0"), SubResource("e1")])
 description = "Cette capacité ne peut pas être utilisée. Il est recommandé de l'oublier, même s'il sera impossible de se la remémorer une fois oubliée."

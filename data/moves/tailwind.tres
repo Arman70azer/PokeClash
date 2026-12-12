@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 15
 priority = 0
+target = 10
 description = "Génère une rafale de vent qui augmente la Vitesse des Pokémon de l'équipe pendant quatre tours."

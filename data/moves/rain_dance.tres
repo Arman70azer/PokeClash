@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 5
 priority = 0
+target = 12
 description = "Invoque de fortes pluies qui durent cinq tours, augmentant la puissance des capacités de type Eau et baissant celle des capacités de type Feu."

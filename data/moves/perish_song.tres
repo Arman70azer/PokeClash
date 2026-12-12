@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 5
 priority = 0
+target = 9
 description = "Tout Pokémon qui entend ce requiem est K.O. dans trois tours à moins qu'il ne soit remplacé."

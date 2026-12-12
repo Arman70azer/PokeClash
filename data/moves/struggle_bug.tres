@@ -19,5 +19,6 @@ power = 50
 accuracy = 100
 pp = 20
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur se débat de toutes ses forces, et baisse l'Attaque Spéciale de l'ennemi."

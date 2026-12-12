@@ -12,4 +12,5 @@ power = 200
 accuracy = 100
 pp = 5
 priority = 0
+target = 5
 description = "Le lanceur explose en blessant tous les Pokémon autour de lui. Le lanceur tombe K.O."

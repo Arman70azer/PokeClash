@@ -19,5 +19,6 @@ power = 0
 accuracy = 95
 pp = 40
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur crache de la soie pour ligoter l'ennemi et beaucoup baisser sa Vitesse."

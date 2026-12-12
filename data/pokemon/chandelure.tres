@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/chandelure.png" id="battle"]
 [ext_resource type="Resource" path="res://data/moves/ember.tres" id="m52"]
 [ext_resource type="Resource" path="res://data/moves/fire_spin.tres" id="m83"]
 [ext_resource type="Resource" path="res://data/moves/night_shade.tres" id="m101"]
@@ -110,5 +111,12 @@ base_experience = 234
 catch_rate = 45
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 92, 90)
+back_region = Rect2i(0, 270, 92, 90)
+animation_frame_offset = Vector2i(92, 0)
+animation_columns = 32
+front_animation = PackedInt32Array(0, 60, 1, 120, 2, 60, 3, 120, 4, 60, 5, 120, 6, 60, 7, 120, 8, 60, 9, 120, 10, 60, 11, 120, 12, 60, 13, 120, 14, 60, 15, 120, 16, 60, 17, 120, 18, 60, 19, 120, 20, 60, 21, 120, 22, 60, 23, 120, 24, 60, 25, 120, 26, 60, 27, 120, 28, 60, 29, 120, 30, 60, 31, 120, 32, 60, 33, 120, 34, 60, 35, 120, 36, 60, 37, 120, 38, 60, 39, 120, 40, 60, 41, 120, 42, 60, 43, 120, 44, 60, 45, 120, 46, 60, 47, 120, 48, 60, 49, 120, 50, 60, 51, 120, 52, 60, 53, 120, 54, 60, 55, 120, 56, 60, 57, 120, 58, 60, 59, 120, 60, 60, 61, 120, 62, 60, 63, 120, 64, 60, 65, 120, 66, 60, 67, 120, 68, 60, 69, 120, 70, 60, 71, 120, 72, 60, 73, 120, 74, 60, 75, 120, 76, 60, 77, 120, 78, 60, 79, 120, 80, 60, 81, 120, 82, 60, 83, 60)
+back_animation = PackedInt32Array(0, 100, 1, 100, 2, 100, 3, 100, 4, 100, 5, 100, 6, 100, 7, 100, 8, 100, 9, 100, 10, 100, 11, 100, 12, 100, 13, 100, 14, 100, 15, 100, 16, 100, 17, 100, 18, 100, 19, 100, 20, 100, 21, 100, 22, 100, 23, 100, 24, 100, 25, 100, 26, 100, 27, 100, 28, 100, 29, 100, 30, 100, 31, 100, 32, 100, 33, 100, 34, 100, 35, 100, 36, 100, 37, 100, 38, 100, 39, 100, 40, 100, 41, 100, 42, 100, 43, 100, 44, 100, 45, 100, 46, 100, 47, 100, 48, 100, 49, 100, 50, 100, 51, 100, 52, 100, 53, 100, 54, 100, 55, 100, 56, 100, 57, 100, 58, 100, 59, 100, 60, 100, 61, 100, 62, 100, 63, 100, 64, 100, 65, 100, 66, 100, 67, 100, 68, 100, 69, 100, 70, 100, 71, 100, 72, 100, 73, 100, 74, 100, 75, 100, 76, 100, 77, 100, 78, 100, 79, 100, 80, 100, 81, 100, 82, 100, 83, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(389, 968, 32, 32)

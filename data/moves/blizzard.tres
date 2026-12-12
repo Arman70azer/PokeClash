@@ -19,5 +19,6 @@ power = 110
 accuracy = 70
 pp = 5
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Une violente tempête de neige s'abat sur l'ennemi. Peut aussi le geler."

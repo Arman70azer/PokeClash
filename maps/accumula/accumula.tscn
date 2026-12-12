@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://maps/accumula/quartier_bourgeois.tscn" id="8"]
 [ext_resource type="PackedScene" path="res://maps/accumula/port.tscn" id="9"]
 [ext_resource type="Resource" path="res://data/trainers/lyra.tres" id="10"]
+[ext_resource type="Resource" path="res://data/trainers/jumeaux.tres" id="30_jumeaux"]
+[ext_resource type="Resource" path="res://data/trainers/raid_gaspard.tres" id="31_raid"]
 [ext_resource type="PackedScene" path="res://maps/accumula/accumula_doors.tscn" id="15"]
 [ext_resource type="PackedScene" path="res://maps/accumula/accumula_warps.tscn" id="16"]
 [ext_resource type="Script" path="res://expedition/gate_zone.gd" id="17"]
@@ -93,6 +95,22 @@ display_name = "Lyra"
 sheet = "lyra"
 lines = PackedStringArray("Bonjour ! Bienvenue au village.", "Tu as un Pokémon, toi aussi ? Montre-moi ce qu'il sait faire !")
 trainer = ExtResource("10")
+
+[node name="Jumeaux" type="Node3D" parent="Objects"]
+script = ExtResource("6")
+cell = Vector2i(12, 4)
+display_name = "Jumeaux"
+sheet = "ecolier"
+lines = PackedStringArray("On se bat toujours à deux : un combat double !", "Si un ami est dans le coin, il peut t'aider. Sinon, envoie deux Pokémon !")
+trainer = ExtResource("30_jumeaux")
+
+[node name="Gaspard" type="Node3D" parent="Objects"]
+script = ExtResource("6")
+cell = Vector2i(16, 4)
+display_name = "Gaspard"
+sheet = "gentleman"
+lines = PackedStringArray("Je suis maître de raid. Mes Pokémon sont bien trop forts pour un seul dresseur.", "Rassemble de deux à quatre amis près de moi, et affrontez-moi ensemble !")
+trainer = ExtResource("31_raid")
 
 [node name="Gamin" type="Node3D" parent="Objects"]
 script = ExtResource("6")

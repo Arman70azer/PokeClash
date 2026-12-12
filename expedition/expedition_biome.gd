@@ -1,6 +1,6 @@
 class_name ExpeditionBiome
 extends Resource
-## Une zone d'expédition (Forêt, Désert…) : son type, ses tuiles, ses décors et ses
+## Une zone d'expédition (Forêt, Désert…) : ses Pokémon, ses tuiles, ses décors et ses
 ## dresseurs. ZoneGenerator s'en sert pour tirer une carte au hasard. Un fichier .tres par
 ## zone dans data/expeditions. Les tuiles sont des cases de 16 × 16 du tileset
 ## assets/tilesets/tileset_wide.png (colonne, rangée).
@@ -9,9 +9,15 @@ const NONE := Vector2i(-1, -1)
 
 @export var id: StringName
 @export var name := ""
-## Type des Pokémon sauvages et des dresseurs de la zone (les Pokémon à deux types
-## comptent s'ils ont celui-ci).
-@export var type: PokemonType.Type = PokemonType.Type.NORMAL
+## Types des Pokémon sauvages et des dresseurs de la zone (un Pokémon compte s'il a l'un
+## d'eux). Jamais affichés : le joueur découvre la zone sur place. Voir WildPokemon.species_for.
+@export var types: Array[PokemonType.Type] = []
+## Espèces ajoutées pour leur lore (Cacturne au désert), quel que soit leur type.
+@export var extra_species: Array[StringName] = []
+## Espèces des bons types qui ne collent pas au lieu (Porygon en forêt).
+@export var excluded_species: Array[StringName] = []
+## Couleur de la ligne de la zone chez le gardien (celle de son décor).
+@export var color := Color.WHITE
 ## Phrase du gardien quand on choisit cette zone.
 @export var description := ""
 

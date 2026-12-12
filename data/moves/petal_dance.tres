@@ -12,4 +12,5 @@ power = 120
 accuracy = 100
 pp = 10
 priority = 0
+target = 6
 description = "Le lanceur attaque en projetant des pétales pendant deux à trois tours avant de céder à la confusion."

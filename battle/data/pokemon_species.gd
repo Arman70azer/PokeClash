@@ -53,16 +53,24 @@ extends Resource
 @export var icon_region := Rect2i()
 
 @export_group("Sprites de combat")
-## Planche contenant les sprites, et zones de face (vu par l'adversaire) et de dos
-## (Pokémon du joueur), en pixels.
+## Planche contenant les sprites (assets/pokemon/battle, écrite par
+## tools/data/build_animated_sprites.py), et première case de face (vu par l'adversaire)
+## et de dos (Pokémon du joueur), en pixels. Dans une case, les pieds du Pokémon sont au
+## milieu du bas.
 @export var battle_sheet: Texture2D
 @export var front_region := Rect2i()
 @export var back_region := Rect2i()
 ## Couleurs de fond de la planche à rendre transparentes.
 @export var sheet_background_colors: Array[Color] = []
-## Décalage de la deuxième image d'animation par rapport à la première (Vector2i.ZERO :
-## pas de deuxième image). Sur les planches HGSS, elle est juste à droite.
+## Décalage d'une image d'animation à la suivante (Vector2i.ZERO : une seule image).
 @export var animation_frame_offset := Vector2i(81, 0)
+## Images par ligne de la planche : après la dernière, on passe à la ligne suivante, une
+## case plus bas (0 : une seule ligne).
+@export var animation_columns := 0
+## Animations de face et de dos : paires (n° d'image, durée en millisecondes), jouées en
+## boucle (vide : pas d'animation).
+@export var front_animation := PackedInt32Array()
+@export var back_animation := PackedInt32Array()
 
 
 const DATA_DIR := "res://data/pokemon/"
@@ -89,6 +97,22 @@ func evolution_by(method: EvolutionData.Method, item: StringName = &"") -> Evolu
 		if evolution.method == method and (method != EvolutionData.Method.ITEM or evolution.item == item):
 			return evolution
 	return null
+
+
+## Case de l'image `frame` du sprite de face ou de dos dans la planche.
+func frame_region(back: bool, frame: int) -> Rect2i:
+	var region := back_region if back else front_region
+	if frame <= 0 or animation_frame_offset == Vector2i.ZERO:
+		return region
+	var column := frame if animation_columns <= 0 else frame % animation_columns
+	var row := 0 if animation_columns <= 0 else floori(float(frame) / animation_columns)
+	region.position += animation_frame_offset * column + Vector2i(0, region.size.y * row)
+	return region
+
+
+## Animation de face ou de dos (voir front_animation).
+func animation(back: bool) -> PackedInt32Array:
+	return back_animation if back else front_animation
 
 
 ## Attaques que cette espèce apprend exactement à ce niveau.
@@ -157,4 +181,14 @@ func validate() -> PackedStringArray:
 			problems.append("espèce %s : ligne d'attaque vide" % id)
 	if battle_sheet == null:
 		problems.append("espèce %s : planche de sprites manquante" % id)
+	else:
+		var sheet := Rect2i(Vector2i.ZERO, battle_sheet.get_size())
+		for back in [false, true]:
+			var steps := animation(back)
+			if steps.size() % 2 != 0:
+				problems.append("espèce %s : animation incomplète" % id)
+			for i in range(0, steps.size() - 1, 2):
+				if steps[i + 1] <= 0 or not sheet.encloses(frame_region(back, steps[i])):
+					problems.append("espèce %s : image %d de l'animation hors de la planche" % [id, steps[i]])
+					break
 	return problems

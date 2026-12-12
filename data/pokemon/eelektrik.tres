@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/eelektrik.png" id="battle"]
 [ext_resource type="Script" path="res://battle/data/evolution_data.gd" id="evolution"]
 [ext_resource type="Resource" path="res://data/moves/headbutt.tres" id="m29"]
 [ext_resource type="Resource" path="res://data/moves/thunder_wave.tres" id="m86"]
@@ -120,5 +121,12 @@ base_experience = 142
 catch_rate = 60
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 55, 71)
+back_region = Rect2i(0, 71, 55, 71)
+animation_frame_offset = Vector2i(55, 0)
+animation_columns = 14
+front_animation = PackedInt32Array(0, 270, 1, 90, 2, 90, 0, 90, 3, 180, 4, 180, 3, 180, 4, 90, 5, 90, 0, 270, 1, 90, 2, 90, 0, 90, 3, 180, 4, 180, 3, 180, 4, 90, 5, 90, 6, 90, 7, 90, 6, 90, 7, 90, 6, 90, 7, 90, 8, 90, 9, 90, 10, 90, 11, 90, 12, 90, 13, 90, 8, 90, 7, 90, 6, 90)
+back_animation = PackedInt32Array(0, 270, 1, 90, 2, 90, 0, 90, 3, 180, 4, 180, 3, 180, 4, 90, 5, 90, 0, 270, 1, 90, 2, 90, 0, 90, 3, 180, 4, 180, 3, 180, 4, 90, 5, 90, 6, 90, 7, 90, 6, 90, 7, 90, 6, 90, 7, 90, 8, 90, 9, 90, 10, 90, 11, 90, 12, 90, 13, 90, 8, 90, 7, 90)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(161, 968, 32, 32)

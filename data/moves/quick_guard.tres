@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 15
 priority = 3
+target = 10
 description = "Le lanceur et son équipe sont protégés contre les attaques prioritaires."

@@ -18,5 +18,6 @@ power = 0
 accuracy = 90
 pp = 40
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Un nuage de gaz toxique est projeté au visage de l'ennemi pour l'empoisonner."

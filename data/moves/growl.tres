@@ -13,6 +13,7 @@ id = &"growl"
 name = "Rugissement"
 category = 2
 pp = 40
+target = 4
 effects = Array[ExtResource("1_2helb")]([SubResource("Resource_kt3mn")])
 animation = &"growl"
 description = "Le lanceur pousse un cri charmant qui baisse l'Attaque de l'ennemi."

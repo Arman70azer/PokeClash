@@ -20,5 +20,6 @@ power = 90
 accuracy = 85
 pp = 10
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur attaque en projetant de l'eau boueuse. Peut aussi réduire la Précision de l'ennemi."

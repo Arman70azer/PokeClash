@@ -12,4 +12,5 @@ power = 120
 accuracy = 100
 pp = 10
 priority = 0
+target = 6
 description = "Le lanceur se déchaîne et attaque en projetant de violentes flammes pendant deux ou trois tours. Il devient ensuite confus."

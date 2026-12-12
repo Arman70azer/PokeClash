@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/plusle.png" id="battle"]
 [ext_resource type="Resource" path="res://data/moves/growl.tres" id="m45"]
 [ext_resource type="Resource" path="res://data/moves/thunder_wave.tres" id="m86"]
 [ext_resource type="Resource" path="res://data/moves/quick_attack.tres" id="m98"]
@@ -138,5 +139,12 @@ base_experience = 142
 catch_rate = 200
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16"), SubResource("l17"), SubResource("l18")])
+battle_sheet = ExtResource("battle")
+front_region = Rect2i(0, 0, 40, 51)
+back_region = Rect2i(0, 102, 40, 51)
+animation_frame_offset = Vector2i(40, 0)
+animation_columns = 32
+front_animation = PackedInt32Array(0, 300, 1, 60, 2, 60, 3, 60, 4, 180, 5, 60, 6, 60, 7, 60, 8, 60, 9, 60, 10, 60, 11, 120, 12, 60, 13, 60, 14, 60, 15, 180, 16, 60, 17, 60, 18, 60, 19, 60, 20, 60, 21, 60, 22, 120, 12, 60, 13, 60, 14, 60, 15, 180, 16, 60, 17, 60, 18, 60, 19, 60, 20, 60, 21, 60, 23, 120, 1, 60, 2, 60, 3, 60, 4, 180, 5, 60, 6, 60, 7, 60, 8, 60, 9, 60, 10, 60, 24, 120, 1, 60, 2, 60, 3, 60, 4, 180, 25, 60, 26, 60, 27, 60, 28, 60, 29, 60, 30, 60, 31, 120, 32, 60, 33, 60, 34, 60, 35, 180, 36, 60, 37, 60, 38, 60, 39, 60, 40, 60, 41, 60, 42, 120, 43, 60, 44, 60, 45, 60, 46, 180, 47, 60, 48, 60, 49, 60, 50, 60, 51, 60, 52, 60, 53, 120, 32, 60, 33, 60, 34, 60, 35, 180, 36, 60, 37, 60, 38, 60, 39, 60, 40, 60, 41, 60, 42, 120, 43, 60, 44, 60, 45, 60, 46, 180, 54, 60, 55, 60, 56, 60, 57, 60, 58, 60, 59, 60)
+back_animation = PackedInt32Array(0, 100, 1, 100, 2, 100, 1, 100, 3, 100, 4, 100, 3, 100, 1, 100, 5, 100, 6, 100, 7, 100, 0, 100, 1, 100, 2, 100, 1, 100, 3, 100, 4, 100, 3, 100, 1, 100, 5, 100, 6, 100, 7, 100, 0, 100, 1, 100, 2, 100, 1, 100, 3, 100, 4, 100, 3, 100, 1, 100, 5, 100, 6, 100, 7, 100, 0, 100, 1, 100, 2, 100, 1, 100, 3, 100, 4, 100, 3, 100, 1, 100, 8, 100, 9, 100, 10, 100, 11, 100, 12, 100, 13, 100, 12, 100, 14, 100, 15, 100, 14, 100, 12, 100, 16, 100, 17, 100, 18, 100, 19, 100, 1, 100, 20, 100, 1, 100, 3, 100, 4, 100, 3, 100, 1, 100, 8, 100, 9, 100, 10, 100, 11, 100, 12, 100, 13, 100, 12, 100, 14, 100, 15, 100, 14, 100, 12, 100, 16, 100, 17, 100, 18, 100, 19, 100, 1, 100, 20, 100, 1, 100, 3, 100, 4, 100, 3, 100, 1, 100, 5, 100, 6, 100, 7, 100)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(921, 512, 32, 32)

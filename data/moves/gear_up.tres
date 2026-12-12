@@ -24,5 +24,6 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 0
+target = 7
 effects = Array[ExtResource("effect")]([SubResource("e0"), SubResource("e1")])
 description = "Change de réglage pour augmenter l'Attaque et l'Attaque Spéciale des alliés ayant les talents Plus ou Moins."

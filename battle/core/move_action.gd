@@ -13,7 +13,7 @@ func _init(p_move_index := 0) -> void:
 
 
 func move(engine: BattleEngine) -> MoveData:
-	var user := engine.sides[side].active()
+	var user := actor(engine)
 	if move_index == STRUGGLE or user == null:
 		return engine.struggle_move
 	return user.moves[move_index]
@@ -24,7 +24,7 @@ func priority(engine: BattleEngine) -> int:
 
 
 func validate(engine: BattleEngine) -> String:
-	var user := engine.sides[side].active()
+	var user := actor(engine)
 	if user == null or user.is_fainted():
 		return "Aucun Pokémon en état de se battre."
 	if move_index == STRUGGLE:
@@ -37,7 +37,7 @@ func validate(engine: BattleEngine) -> String:
 
 
 func execute(engine: BattleEngine) -> void:
-	engine.execute_move(engine.sides[side].active(), move_index)
+	engine.execute_move(actor(engine), move_index, target_side, target_slot)
 
 
 func to_dict() -> Dictionary:

@@ -1,7 +1,7 @@
 class_name ExpeditionService
 extends Node
 ## Les expéditions : le gardien d'Accumula envoie le groupe dans une zone tirée au hasard
-## (voir ZoneGenerator), où l'on rencontre des Pokémon sauvages du type de la zone et des
+## (voir ZoneGenerator), où l'on rencontre les Pokémon sauvages qui vivent dans ce décor et des
 ## dresseurs, avec 20 lancers de Poké Ball au plus par joueur.
 ##
 ## Une seule expédition à la fois, partagée par tous : le premier joueur qui parle au
@@ -214,14 +214,15 @@ func _trainer_seeing(map: GameMap, player: Player) -> ExpeditionTrainer:
 ## Pokémon sauvage de la zone, au niveau de la zone (à quelques niveaux près).
 func wild_pokemon(rng: RandomNumberGenerator) -> PokemonInstance:
 	var level := clampi(int(plan["level"]) + rng.randi_range(LEVEL_SPREAD.x, LEVEL_SPREAD.y), 2, 100)
-	var pokemon := WildPokemon.create(_biome.type, level, rng)
+	var pokemon := WildPokemon.create(_biome, level, rng, int(plan["level"]))
 	if pokemon != null:
 		pokemon.met_location = _biome.name
 	return pokemon
 
 
 func _on_battle_finished(peer_id: int, outcome: int, engine: BattleEngine, trainer: TrainerData) -> void:
-	if plan.is_empty():
+	# Combats entre joueurs : sans conséquence sur l'expédition.
+	if plan.is_empty() or engine.can_forfeit:
 		return
 	var player := Game.world.player(peer_id) if Game.world != null else null
 	if player == null or player.map_id != MAP_ID:

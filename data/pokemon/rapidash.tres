@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://battle/data/learnset_entry.gd" id="entry"]
 [ext_resource type="Script" path="res://battle/data/ability_data.gd" id="ability"]
 [ext_resource type="Texture2D" path="res://assets/icons_menu.png" id="icons"]
-[ext_resource type="Texture2D" path="res://assets/Battle - Pokemon (1st Generation).png" id="battle"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/battle/rapidash.png" id="battle"]
 [ext_resource type="Resource" path="res://data/moves/tackle.tres" id="m33"]
 [ext_resource type="Resource" path="res://data/moves/tail_whip.tres" id="m39"]
 [ext_resource type="Resource" path="res://data/moves/growl.tres" id="m45"]
@@ -126,8 +126,11 @@ catch_rate = 60
 female_ratio = 50
 learnset = Array[ExtResource("entry")]([SubResource("l0"), SubResource("l1"), SubResource("l2"), SubResource("l3"), SubResource("l4"), SubResource("l5"), SubResource("l6"), SubResource("l7"), SubResource("l8"), SubResource("l9"), SubResource("l10"), SubResource("l11"), SubResource("l12"), SubResource("l13"), SubResource("l14"), SubResource("l15"), SubResource("l16")])
 battle_sheet = ExtResource("battle")
-front_region = Rect2i(2917, 1594, 80, 80)
-back_region = Rect2i(3079, 1594, 80, 80)
-sheet_background_colors = Array[Color]([Color(0.5764706, 0.73333335, 0.9254902, 1), Color(0.32941177, 0.64705884, 0.29411766, 1)])
+front_region = Rect2i(0, 0, 76, 76)
+back_region = Rect2i(0, 76, 76, 76)
+animation_frame_offset = Vector2i(76, 0)
+animation_columns = 32
+front_animation = PackedInt32Array(0, 60, 1, 60, 2, 60, 3, 60, 4, 60, 5, 120, 6, 60, 7, 60, 8, 60, 9, 60, 10, 120, 11, 60, 12, 60, 13, 60, 14, 60, 15, 120, 16, 60, 17, 60, 18, 60, 19, 60, 20, 120, 21, 60, 22, 60, 23, 60, 24, 60, 25, 60, 26, 60, 27, 60, 28, 60, 29, 60, 30, 60, 31, 60)
+back_animation = PackedInt32Array(0, 60, 1, 30, 2, 60, 3, 30, 4, 60, 5, 30, 6, 60, 7, 30, 8, 60, 9, 30, 10, 60, 11, 30, 12, 60, 13, 30, 14, 60, 15, 30, 16, 60, 17, 30, 18, 60, 19, 30, 20, 60, 21, 30, 22, 60, 23, 30, 24, 60, 25, 30, 26, 60, 27, 30, 28, 60, 29, 30, 30, 60, 31, 30, 32, 60, 33, 30, 34, 60, 35, 30, 36, 60, 37, 30, 38, 60, 39, 30, 40, 60, 41, 30, 42, 60, 43, 30, 44, 60, 45, 30, 46, 60, 47, 30, 48, 30)
 icon_sheet = ExtResource("icons")
 icon_region = Rect2i(959, 170, 32, 32)

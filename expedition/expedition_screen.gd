@@ -1,7 +1,7 @@
 class_name ExpeditionScreen
 extends Control
 ## Écran du gardien des expéditions : la liste des zones (bande de la couleur de leur
-## type, étiquette du type), la description de la zone choisie en bas, ou, si une
+## décor ; leurs types restent secrets), la description de la zone choisie en bas, ou, si une
 ## expédition est en cours, la proposition de la rejoindre. Même habillage que la
 ## boutique (DsUi). Haut / bas pour choisir, `interact` pour valider, `cancel` pour partir.
 
@@ -43,13 +43,13 @@ func open() -> void:
 	var expeditions := Game.expeditions
 	if expeditions != null and expeditions.is_running():
 		var biome := expeditions.biome()
-		_entries.append({"label": "Rejoindre : %s" % biome.name, "color": BattleStyle.type_color(biome.type),
-			"type": biome.type, "biome": &"", "text": biome.description})
+		_entries.append({"label": "Rejoindre : %s" % biome.name, "color": biome.color,
+			"type": -1, "biome": &"", "text": biome.description})
 	else:
 		for id in ExpeditionService.BIOME_IDS:
 			var biome := ExpeditionService.load_biome(id)
 			if biome != null:
-				_entries.append({"label": biome.name, "color": BattleStyle.type_color(biome.type), "type": biome.type,
+				_entries.append({"label": biome.name, "color": biome.color, "type": -1,
 					"biome": id, "text": "%s Tu pourras lancer %d Poké Balls au plus." % [biome.description, ExpeditionService.BALL_LIMIT]})
 	_entries.append({"label": "Annuler", "color": CANCEL_COLOR, "type": -1, "biome": &"", "cancel": true,
 		"text": "Reviens quand tu veux partir à l'aventure."})

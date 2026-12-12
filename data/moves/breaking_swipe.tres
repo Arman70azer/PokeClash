@@ -19,5 +19,6 @@ power = 60
 accuracy = 100
 pp = 15
 priority = 0
+target = 4
 effects = Array[ExtResource("effect")]([SubResource("e0")])
 description = "Le lanceur balaie violemment le camp adverse avec son immense queue. Baisse l'Attaque de la cible."

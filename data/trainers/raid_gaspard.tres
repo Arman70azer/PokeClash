@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="TrainerData" format=3]
+
+[ext_resource type="Script" path="res://battle/data/trainer_data.gd" id="1_trainer"]
+[ext_resource type="Script" path="res://battle/data/pokemon_instance.gd" id="2_pokemon"]
+[ext_resource type="Script" path="res://battle/data/move_data.gd" id="3_move"]
+[ext_resource type="Script" path="res://battle/modes/raid_settings.gd" id="4_raid"]
+[ext_resource type="Resource" path="res://data/pokemon/charmeleon.tres" id="5_charmeleon"]
+[ext_resource type="Resource" path="res://data/pokemon/ivysaur.tres" id="6_ivysaur"]
+[ext_resource type="Resource" path="res://data/pokemon/wartortle.tres" id="7_wartortle"]
+[ext_resource type="Resource" path="res://data/moves/ember.tres" id="8_ember"]
+[ext_resource type="Resource" path="res://data/moves/scratch.tres" id="9_scratch"]
+[ext_resource type="Resource" path="res://data/moves/vine_whip.tres" id="10_vine_whip"]
+[ext_resource type="Resource" path="res://data/moves/leech_seed.tres" id="11_leech_seed"]
+[ext_resource type="Resource" path="res://data/moves/water_gun.tres" id="12_water_gun"]
+[ext_resource type="Resource" path="res://data/moves/tail_whip.tres" id="13_tail_whip"]
+[ext_resource type="Resource" path="res://data/moves/growl.tres" id="14_growl"]
+[ext_resource type="Resource" path="res://data/moves/tackle.tres" id="15_tackle"]
+
+[sub_resource type="Resource" id="Resource_charmeleon"]
+script = ExtResource("2_pokemon")
+species = ExtResource("5_charmeleon")
+level = 16
+ivs = PackedInt32Array(15, 15, 15, 15, 15, 15)
+evs = PackedInt32Array(0, 0, 0, 0, 0, 0)
+moves = Array[ExtResource("3_move")]([ExtResource("8_ember"), ExtResource("9_scratch"), ExtResource("14_growl")])
+
+[sub_resource type="Resource" id="Resource_ivysaur"]
+script = ExtResource("2_pokemon")
+species = ExtResource("6_ivysaur")
+level = 16
+ivs = PackedInt32Array(15, 15, 15, 15, 15, 15)
+evs = PackedInt32Array(0, 0, 0, 0, 0, 0)
+moves = Array[ExtResource("3_move")]([ExtResource("10_vine_whip"), ExtResource("11_leech_seed"), ExtResource("15_tackle")])
+
+[sub_resource type="Resource" id="Resource_wartortle"]
+script = ExtResource("2_pokemon")
+species = ExtResource("7_wartortle")
+level = 16
+ivs = PackedInt32Array(15, 15, 15, 15, 15, 15)
+evs = PackedInt32Array(0, 0, 0, 0, 0, 0)
+moves = Array[ExtResource("3_move")]([ExtResource("12_water_gun"), ExtResource("13_tail_whip"), ExtResource("15_tackle")])
+
+[sub_resource type="Resource" id="Resource_raid"]
+script = ExtResource("4_raid")
+
+[resource]
+script = ExtResource("1_trainer")
+name = "Gaspard"
+title = "Maître de raid"
+team = Array[ExtResource("2_pokemon")]([SubResource("Resource_charmeleon"), SubResource("Resource_ivysaur"), SubResource("Resource_wartortle")])
+prize_money = 600
+format = 2
+raid = SubResource("Resource_raid")
+defeat_line = "Quelle équipe ! Revenez quand vous voulez."
+victory_line = "Il faudra mieux vous coordonner !"

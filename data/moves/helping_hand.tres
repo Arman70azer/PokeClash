@@ -12,4 +12,5 @@ power = 0
 accuracy = 0
 pp = 20
 priority = 5
+target = 2
 description = "Une capacité qui augmente la puissance d'attaque d'un allié."

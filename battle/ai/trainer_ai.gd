@@ -1,7 +1,9 @@
 extends BattleAI
 ## IA de dresseur : préfère l'attaque qui fera le plus de dégâts (puissance, efficacité
 ## du type, bonus de même type, précision), et utilise de temps en temps une attaque de
-## statut tant qu'elle peut encore servir.
+## statut tant qu'elle peut encore servir. En combat double, chaque attaque est évaluée
+## contre chaque cible possible ; une attaque de zone compte tous les adversaires
+## touchés, et pénalise les alliés qu'elle touche.
 
 ## Chance (%) de jouer une attaque au hasard au lieu de la meilleure, pour rester
 ## imprévisible.
@@ -10,22 +12,43 @@ const RANDOM_CHANCE := 15
 const STATUS_MOVE_SCORE := 25.0
 
 
-func _choose_move(engine: BattleEngine, side: BattleSide) -> int:
-	var user := side.active()
+func _choose_move(engine: BattleEngine, side: BattleSide, user: BattlePokemon) -> Array:
 	var usable := user.usable_moves()
 	if usable.is_empty():
-		return MoveAction.STRUGGLE
+		return [MoveAction.STRUGGLE, null]
 	if engine.rng.randi_range(1, 100) <= RANDOM_CHANCE:
-		return usable[engine.rng.randi_range(0, usable.size() - 1)]
-	var target := engine.opponent_active(user)
-	var best := usable[0]
+		var index := usable[engine.rng.randi_range(0, usable.size() - 1)]
+		return [index, _random_target(engine, user, user.moves[index])]
+	var best := [usable[0], null]
 	var best_score := -1.0
 	for index in usable:
-		var score := _score(engine, user, target, user.moves[index])
-		if score > best_score:
-			best_score = score
-			best = index
+		var move := user.moves[index]
+		var choices := Targeting.candidates(engine, user, move)
+		if choices.size() <= 1:
+			choices = [null] as Array[BattlePokemon]
+		for target in choices:
+			var score := _score_choice(engine, user, move, target)
+			if score > best_score:
+				best_score = score
+				best = [index, target]
 	return best
+
+
+## Valeur d'une attaque contre une cible choisie (null : cible automatique).
+func _score_choice(engine: BattleEngine, user: BattlePokemon, move: MoveData, chosen: BattlePokemon) -> float:
+	if chosen != null:
+		var ally := engine.sides[chosen.side].alliance == engine.sides[user.side].alliance
+		return -1.0 if ally and move.is_damaging() else _score(engine, user, chosen, move)
+	match move.target:
+		MoveData.Target.ALL_OPPONENTS, MoveData.Target.ALL_OTHERS:
+			var total := 0.0
+			for foe in Targeting.opponents(engine, user):
+				total += _score(engine, user, foe, move)
+			if move.target == MoveData.Target.ALL_OTHERS and move.is_damaging():
+				for mate in Targeting.allies(engine, user):
+					total -= _score(engine, user, mate, move)
+			return total * (Targeting.SPREAD_MULTIPLIER if Targeting.opponents(engine, user).size() > 1 else 1.0)
+	return _score(engine, user, engine.opponent_active(user), move)
 
 
 func _score(engine: BattleEngine, user: BattlePokemon, target: BattlePokemon, move: MoveData) -> float:
